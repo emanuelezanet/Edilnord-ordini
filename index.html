@@ -1372,6 +1372,18 @@ button:active:not(:disabled),.tab:active,.btn:active{transform:scale(.95);}
   .fer-cal-day{min-height:58px;padding:3px 2px;border-radius:7px;}
   .fer-cal-who{font-size:9.5px;padding:0 2px;}
 }
+/* ---- v22.1: avviso novità ---- */
+.novita-overlay{position:fixed;inset:0;z-index:200;background:rgba(27,31,36,.6);display:flex;align-items:center;justify-content:center;padding:16px;}
+.novita-card{background:#fff;border-radius:22px;max-width:480px;width:100%;max-height:calc(100vh - 32px);overflow-y:auto;padding:22px 22px 18px;box-shadow:0 20px 50px rgba(0,0,0,.35);border-top:8px solid var(--accent);box-sizing:border-box;}
+.novita-tag{display:inline-block;background:var(--accent);color:var(--accent-ink);font-weight:800;font-size:12px;letter-spacing:.08em;padding:3px 10px;border-radius:999px;}
+.novita-card h2{font-family:var(--font-display);font-weight:400;font-size:24px;margin:10px 0 6px;}
+.novita-card p{margin:6px 0;font-size:16px;line-height:1.4;}
+.novita-card ol{margin:8px 0;padding-left:22px;font-size:16px;line-height:1.45;}
+.novita-card li{margin:6px 0;}
+.novita-small{color:var(--muted);font-size:14.5px !important;}
+.novita-uff{background:var(--accent-soft);border-radius:12px;padding:10px 12px;font-size:14.5px !important;}
+.novita-btns{display:grid;grid-template-columns:1fr 1.4fr;gap:10px;margin-top:14px;}
+.novita-btns button{min-height:50px;font-size:16px;margin:0;}
 </style>
 </head>
 <body>
@@ -1839,7 +1851,7 @@ async function loadFavorites(){
 }
 // Numero di versione dell'app (si vede in alto a destra, nella barra col nome):
 // serve a controllare che un telefono non stia ancora usando una copia vecchia.
-const APP_VERSION = '22.0';
+const APP_VERSION = '22.1';
 
 // Avviso in alto quando preferiti/soprannomi NON sono condivisi con i colleghi
 // (di solito perché le regole di Firebase non sono ancora state aggiornate),
@@ -4942,6 +4954,10 @@ function ferCardHtml(a, modo){
   if(modo === 'mia' && a.stato === 'approvata' && a.al >= ferOggi()){
     h += '<div class="fer-meta">Per cambiarla o annullarla chiedi in ufficio.</div>';
   }
+  // v22.1: le richieste di prova ("prova" nella nota) l'ufficio le può eliminare
+  if(ferApprova() && /prova/i.test(a.nota)){
+    h += '<div class="ord-actions"><button class="prep-btn danger" data-fer-elimina="' + id + '">🗑 Elimina richiesta di prova</button></div>';
+  }
   return h + '</div>';
 }
 function ferFormHtml(){
@@ -4959,6 +4975,7 @@ function ferFormHtml(){
       : '<div class="fer-row2"><div><label class="ord-lbl" for="ferDal">Dal giorno</label><input class="field-input" id="ferDal" type="date" value="' + oggi + '"></div>'
         + '<div><label class="ord-lbl" for="ferAl">Al giorno (compreso)</label><input class="field-input" id="ferAl" type="date" value="' + oggi + '"></div></div>')
     + '<div><label class="ord-lbl" for="ferNota">Nota (facoltativa)</label><input class="field-input" id="ferNota" maxlength="200" autocomplete="off" placeholder="Es. matrimonio di mio fratello"></div>'
+    + (ferApprova() ? '<div class="fer-meta">Per fare una prova scrivi «PROVA» nella nota: poi la puoi eliminare.</div>' : '')
     + '<button class="submit-btn" id="ferInvia">Invia la richiesta all\'ufficio</button></div>';
 }
 function ferCalendarioHtml(){
@@ -5078,6 +5095,7 @@ function ferDisegnaListaMie(forza){
   if(!forza && L._ultimo === h) return;
   L._ultimo = h;
   L.innerHTML = h;
+  L.querySelectorAll('[data-fer-elimina]').forEach(b => armaConferma(b, 'Tocca ancora: elimina', ()=>{ b.disabled = true; ferEliminaProva(b.dataset.ferElimina); }));
   L.querySelectorAll('[data-fer-ritira]').forEach(b => armaConferma(b, 'Tocca ancora: ritira', ()=>{
     b.disabled = true; ferCambiaStato(b.dataset.ferRitira, 'ritirata');
   }));
@@ -5097,6 +5115,10 @@ function ferCollega(box){
   box.querySelectorAll('[data-fer-annulla]').forEach(b => armaConferma(b, 'Tocca ancora: annulla le ferie approvate', ()=>{
     b.disabled = true; ferCambiaStato(b.dataset.ferAnnulla, 'annullata');
   }));
+  box.querySelectorAll('[data-fer-elimina]').forEach(b => {
+    if(b.closest('#ferListaMie')) return;
+    armaConferma(b, 'Tocca ancora: elimina', ()=>{ b.disabled = true; ferEliminaProva(b.dataset.ferElimina); });
+  });
   box.querySelectorAll('[data-fer-mese]').forEach(b => b.addEventListener('click', ()=>{
     const [Y, M] = ferMese.split('-').map(Number);
     const d = new Date(Y, M - 1 + Number(b.dataset.ferMese), 1, 12);
@@ -5150,6 +5172,21 @@ async function ferInvia(){
     renderFerie(true);
   }catch(e){ ferErrore(e); btn.disabled = false; }
 }
+// v22.1: elimina una richiesta di prova (e la sua riga nel calendario comune)
+async function ferEliminaProva(id){
+  try{
+    await withTimeout(runTransaction(fbDb, async (tx)=>{
+      const ref = doc(ferAssenzeCol(), id), calRef = doc(ferCalCol(), id);
+      const snap = await tx.get(ref);
+      if(!snap.exists()) throw {ferie: 'sparita'};
+      if(!/prova/i.test(txt(snap.data().nota))) throw {ferie: 'cambiata'};
+      const cal = await tx.get(calRef);
+      tx.delete(ref);
+      if(cal.exists()) tx.delete(calRef);
+    }));
+    showQuickFeedback('Richiesta di prova eliminata');
+  }catch(e){ ferErrore(e); renderFerie(true); }
+}
 // stato nuovo: ritirata (chi l'ha chiesta, se in attesa) · approvata / rifiutata (ufficio, se in attesa)
 // · annullata (ufficio, se approvata). Nello stesso momento si aggiorna il calendario comune.
 async function ferCambiaStato(id, stato){
@@ -5177,6 +5214,34 @@ async function ferCambiaStato(id, stato){
     }));
     showQuickFeedback({ritirata: 'Richiesta ritirata', approvata: 'Approvata ✓', rifiutata: 'Rifiutata', annullata: 'Approvazione annullata'}[stato]);
   }catch(e){ ferErrore(e); renderFerie(true); }
+}
+
+// ---- v22.1: avviso "Novità" una volta per dispositivo ----
+const NOVITA_KEY = 'edilnord_novita_ferie';
+function mostraNovitaFerie(){
+  try{ if(localStorage.getItem(NOVITA_KEY)) return; }catch(e){ return; }
+  const uff = ferApprova();
+  const box = document.createElement('div');
+  box.className = 'novita-overlay';
+  box.setAttribute('role', 'dialog');
+  box.setAttribute('aria-modal', 'true');
+  box.innerHTML = '<div class="novita-card">'
+    + '<div class="novita-tag">NOVITÀ</div>'
+    + '<h2>🏖️ Ferie e permessi</h2>'
+    + '<p>Da oggi ferie e permessi si chiedono anche dall\'app.</p>'
+    + '<ol>'
+    + '<li>Tocca <b>🏖️ Ferie</b> in alto, vicino al tuo nome.</li>'
+    + '<li>Scegli <b>Ferie</b> (dal giorno al giorno) o <b>Permesso</b> (giorno e ore), aggiungi una nota se vuoi e premi <b>Invia</b>.</li>'
+    + '<li>L\'ufficio risponde: vedi <b>IN ATTESA</b>, <b>APPROVATA</b> o <b>RIFIUTATA</b>. Il pallino rosso ti avvisa quando c\'è una risposta.</li>'
+    + '</ol>'
+    + '<p class="novita-small">Finché è in attesa la puoi ritirare. Nel <b>Calendario</b> vedi chi è già assente.</p>'
+    + (uff ? '<p class="novita-uff"><b>Per l\'ufficio:</b> le richieste arrivano col pallino rosso su Ferie. In «Da approvare» premi Approva o Rifiuta; l\'app ti dice se in quei giorni manca già qualcuno.</p>' : '')
+    + '<div class="novita-btns"><button class="btn-secondary" id="novitaOk">Ho capito</button><button class="submit-btn" id="novitaApri">Apri Ferie</button></div>'
+    + '</div>';
+  document.body.appendChild(box);
+  const chiudi = ()=>{ try{ localStorage.setItem(NOVITA_KEY, new Date().toISOString()); }catch(e){} box.remove(); };
+  box.querySelector('#novitaOk').addEventListener('click', chiudi);
+  box.querySelector('#novitaApri').addEventListener('click', ()=>{ chiudi(); ferApri('mie'); });
 }
 
 // ---------------- Init & realtime sync ----------------
@@ -5295,6 +5360,7 @@ async function ferCambiaStato(id, stato){
 
   // v22: ferie e permessi
   subscribeFerie();
+  mostraNovitaFerie();
 
   subscribeFavorites((favs2)=>{
     FAVORITES = favs2;
