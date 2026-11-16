@@ -1292,6 +1292,86 @@ button:active:not(:disabled),.tab:active,.btn:active{transform:scale(.95);}
 .oi-qty,.order-item-row .oi-qty{font-weight:800 !important;font-size:1.15em !important;color:var(--text) !important;}
 .prep-req b{font-size:1.15em;font-weight:800;}
 
+/* ---- v22: ferie e permessi ---- */
+.ferie-btn{position:relative;margin-left:auto;white-space:nowrap;}
+#operatorEditBtn{margin-left:0;}
+.ferie-btn.active{background:var(--accent) !important;color:var(--accent-ink) !important;border-color:var(--accent) !important;}
+.ferie-btn .badge{position:absolute;top:-7px;right:-7px;font-size:11px !important;box-shadow:0 0 0 2px #1B1F24;}
+.fer-head{display:flex;align-items:center;gap:12px;margin-bottom:12px;}
+.fer-head h2{margin:0;font-family:var(--font-display);font-weight:400;font-size:22px;}
+.fer-head .prep-btn{flex:none;min-height:44px;padding:8px 14px;}
+.fer-switch{margin-bottom:14px;}
+.fer-switch:empty{display:none;}
+.fer-form{gap:12px;grid-template-columns:minmax(0,1fr);}
+.fer-form > *{min-width:0;}
+.fer-form .field-input{width:100%;box-sizing:border-box;}
+.fer-form .ctype-row{min-width:0;}
+.fer-form .ctype-btn{min-width:0;}
+.fer-chi{font-size:14px;}
+.fer-chi span{color:var(--muted);font-size:12.5px;}
+.fer-row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;}
+.fer-row3{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr);gap:10px;}
+.fer-row2 > div,.fer-row3 > div{min-width:0;}
+.fer-form input[type=date],.fer-form input[type=time]{min-width:0;max-width:100%;padding-left:10px;padding-right:6px;}
+.fer-row2 .field-input,.fer-row3 .field-input{width:100%;min-width:0;box-sizing:border-box;font-size:16px;}
+.fer-card{background:#fff;border:1px solid #ECE8E1;border-left:6px solid var(--accent);border-radius:var(--r);box-shadow:var(--sh);padding:12px 14px;}
+.fer-card.approvata{border-left-color:var(--success);}
+.fer-card.rifiutata{border-left-color:var(--stamp);}
+.fer-card.chiusa{background:#F7F5F1;}
+.fer-card.ritirata,.fer-card.annullata{border-left-color:#B9B4AA;opacity:.8;}
+.fer-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;}
+.fer-tipo{font-weight:800;font-size:15px;}
+.fer-nome{font-family:var(--font-display);font-size:17px;}
+.fer-periodo{font-size:17px;font-weight:700;margin-top:4px;}
+.fer-nota{font-style:italic;margin-top:6px;word-break:break-word;}
+.fer-risp{margin-top:4px;word-break:break-word;}
+.fer-meta{font-size:13px;color:var(--muted);margin-top:6px;}
+.fer-meta.ok{color:var(--success);}
+.fer-stato{display:inline-block;font-size:12px;font-weight:800;letter-spacing:.04em;padding:3px 10px;border-radius:999px;margin-top:8px;}
+.fer-stato.attesa{background:#FFF4CC;color:#7A5A00;border:1px solid #EBCF5C;}
+.fer-stato.ok{background:#E3F4E9;color:#17703D;border:1px solid #A8D8B9;}
+.fer-stato.no{background:#FBE4E4;color:#9B2C2C;border:1px solid #E6B3B3;}
+.fer-stato.spenta{background:#EEECE7;color:#6A6F76;border:1px solid #D9D5CC;}
+.fer-altri{margin-top:10px;padding:8px 10px;border-radius:10px;background:#EEF6F0;color:#17703D;font-size:14px;}
+.fer-altri.warn{background:#FFF4DC;color:#7A5A00;border:1px solid #F2C46B;}
+.fer-risp-in{margin-top:10px;width:100%;box-sizing:border-box;}
+.fer-card .prep-btn.fer-ok{background:var(--success);color:#fff;border:2px solid var(--success);}
+.fer-cal-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px;}
+.fer-cal-head b{font-size:18px;}
+.fer-cal-head .prep-btn{min-width:52px;min-height:44px;font-size:22px;padding:0 10px;}
+.fer-cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;}
+.fer-cal-dow{text-align:center;font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;}
+.fer-cal-day{min-height:74px;background:#fff;border:1px solid #ECE8E1;border-radius:10px;padding:4px;display:flex;flex-direction:column;gap:2px;align-items:stretch;text-align:left;font:inherit;color:inherit;cursor:pointer;min-width:0;overflow:hidden;}
+.fer-cal-day.vuoto{background:transparent;border:none;cursor:default;}
+.fer-cal-day.festa{background:#F4F2EE;}
+.fer-cal-day.oggi{border:2px solid var(--ink);}
+.fer-cal-day.sel{box-shadow:0 0 0 3px var(--accent);}
+.fer-cal-n{font-size:13px;font-weight:800;}
+.fer-cal-who{display:block;font-size:11px;line-height:1.25;padding:1px 4px;border-radius:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.fer-cal-who.approvata{background:var(--accent);color:var(--accent-ink);}
+.fer-cal-who.attesa{background:#fff;border:1px dashed #B79A2E;color:#7A5A00;}
+.fer-cal-more{font-size:11px;color:var(--muted);}
+.fer-legenda{display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:12.5px;color:var(--muted);margin-top:8px;}
+.fer-legenda .fer-cal-who{display:inline-block;}
+.fer-elenco{display:flex;flex-direction:column;gap:6px;}
+.fer-riga{background:#fff;border:1px solid #ECE8E1;border-radius:10px;padding:9px 12px;font-size:15px;}
+.fer-link{background:none;border:none;color:var(--accent-dark);font-weight:700;text-decoration:underline;padding:0 4px;font-size:13px;cursor:pointer;}
+@media (max-width:560px){
+  .ferie-btn{padding:5px 8px !important;}
+  .ferie-btn .fer-txt{display:none;}
+  .operator-bar{gap:4px !important;padding:0 6px !important;max-width:none !important;}
+  .operator-bar .operator-edit-btn{padding:5px 8px !important;}
+  .operator-bar .app-version{font-size:10px !important;}
+}
+@media (max-width:400px){
+  .topbar .brand-logo{max-width:104px;height:auto !important;}
+  #operatorLabel strong{display:inline-block;max-width:74px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle;}
+  .fer-row3{grid-template-columns:minmax(0,1fr) minmax(0,1fr);}
+  .fer-row3 > div:first-child{grid-column:1 / -1;}
+  .fer-cal{gap:2px;}
+  .fer-cal-day{min-height:58px;padding:3px 2px;border-radius:7px;}
+  .fer-cal-who{font-size:9.5px;padding:0 2px;}
+}
 </style>
 </head>
 <body>
@@ -1328,6 +1408,7 @@ button:active:not(:disabled),.tab:active,.btn:active{transform:scale(.95);}
 <div class="operator-bar" id="operatorBar">
   <span>&#128100;</span>
   <span id="operatorLabel">Nessun nome impostato</span>
+  <button class="operator-edit-btn ferie-btn" id="ferieBtn" title="Ferie e permessi">&#127958;&#65039;<span class="fer-txt"> Ferie</span><span class="badge zero" id="ferieBadge">0</span></button>
   <button class="operator-edit-btn" id="operatorEditBtn">Imposta</button>
   <button class="operator-edit-btn logout-btn" id="logoutBtn">Esci</button>
   <span class="app-version" id="appVersion" title="Versione dell'app su questo telefono"></span>
@@ -1470,6 +1551,16 @@ button:active:not(:disabled),.tab:active,.btn:active{transform:scale(.95);}
     <div class="ord-list" id="ordLista"></div>
     <div class="qa-heading">Ordinati negli ultimi 7 giorni</div>
     <div class="ord-list" id="ordFatti"></div>
+  </section>
+
+  <section id="tab-ferie" class="tab-panel">
+    <div class="fer-head">
+      <button class="prep-btn ghost" id="ferIndietro">&#8592; Indietro</button>
+      <h2>Ferie e permessi</h2>
+    </div>
+    <div class="prep-warning hidden" id="ferWarning" role="alert"></div>
+    <div class="filter-chips fer-switch" id="ferSwitch"></div>
+    <div id="ferContenuto"></div>
   </section>
 </main>
 <div class="prep-toast hidden" id="prepToast" role="status"></div>
@@ -1748,7 +1839,7 @@ async function loadFavorites(){
 }
 // Numero di versione dell'app (si vede in alto a destra, nella barra col nome):
 // serve a controllare che un telefono non stia ancora usando una copia vecchia.
-const APP_VERSION = '21.9';
+const APP_VERSION = '22.0';
 
 // Avviso in alto quando preferiti/soprannomi NON sono condivisi con i colleghi
 // (di solito perché le regole di Firebase non sono ancora state aggiornate),
@@ -4612,6 +4703,482 @@ ordAddBtn.addEventListener('click', async ()=>{
   ordResetBtn();
 });
 
+// ---------------- Ferie e permessi (v22) ----------------
+// Il magazziniere chiede ferie (dal giorno al giorno) o un permesso (un giorno,
+// dalle ore alle ore), con una nota facoltativa. L'ufficio (Emanuele, Marco,
+// Carlo) approva o rifiuta; nessuno approva le proprie richieste.
+// Amministrazione vede tutte le richieste ma non risponde.
+// Niente conteggi di giorni o ore residui: li tiene il consulente paghe.
+// Niente numeri per singola persona (Statuto dei Lavoratori art. 4).
+//
+// Raccolta "assenze", un documento per richiesta (la legge solo chi l'ha fatta,
+// l'ufficio e Amministrazione):
+//   tipo: ferie | permesso;  dal, al: 'AAAA-MM-GG' (permesso: dal == al)
+//   oraDa, oraA: 'HH:MM' (solo permesso, se no null);  nota (facoltativa)
+//   email (minuscolo, account che chiede), nome, uid, creataAt
+//   stato: attesa | approvata | rifiutata | ritirata | annullata
+//   rispostaDa, rispostaDaEmail, rispostaAt, rispostaNota;  ritirataAt
+// Raccolta "assenze_calendario": copia delle sole approvate SENZA tipo né nota
+//   (nome, dal, al, oraDa, oraA). La leggono tutti: "Davide assente dal 3 al 7".
+//   La scrive l'ufficio nello stesso momento in cui approva, la toglie se annulla.
+const FERIE_APPROVANO = ['emanuele.zanet@gmail.com', 'marco@edil-nord.com', 'carlo@edil-nord.com'];
+const FERIE_VEDONO_TUTTO = FERIE_APPROVANO.concat(['amministrazione@edil-nord.com']);
+const FERIE_ALTRI_VEDONO_CALENDARIO = true;   // gli altri vedono "X assente dal… al…" (solo approvate)
+const FERIE_GIORNI_INDIETRO = 120;            // richieste finite da più giorni: non si caricano
+const FERIE_MAX_GIORNI = 60;                  // una richiesta di ferie non supera 60 giorni
+const FERIE_VISTO_KEY = 'edilnord_ferie_visto|';
+const FER_STATI = {
+  attesa: ['IN ATTESA', 'attesa'], approvata: ['✓ APPROVATA', 'ok'], rifiutata: ['✗ RIFIUTATA', 'no'],
+  ritirata: ['RITIRATA', 'spenta'], annullata: ['ANNULLATA', 'spenta']
+};
+let ferMie = [];        // le mie richieste
+let ferTutte = [];      // tutte (solo ufficio e Amministrazione)
+let ferCal = [];        // assenze approvate senza tipo (per gli altri)
+let ferErr = '', ferCalErr = '';
+let ferVista = 'mie';   // mie | uff | cal
+let ferTipo = 'ferie';
+let ferMese = '';       // 'AAAA-MM' del calendario
+let ferGiornoSel = '';  // giorno toccato nel calendario
+let ferPrevTab = 'nuovo';
+let ferPronto = false;
+
+function ferMe(){ return (currentEmail || '').toLowerCase(); }
+function ferApprova(){ return FERIE_APPROVANO.includes(ferMe()); }
+function ferVedeTutto(){ return FERIE_VEDONO_TUTTO.includes(ferMe()); }
+function ferAssenzeCol(){ return collection(fbDb, 'assenze'); }
+function ferCalCol(){ return collection(fbDb, 'assenze_calendario'); }
+function ferIsoGiorno(d){ const z = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()); }
+function ferOggi(){ return ferIsoGiorno(new Date()); }
+function ferPiuGiorni(iso, n){ const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + n); return ferIsoGiorno(d); }
+function ferGiorniTra(a, b){ return Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / 86400000); }
+function ferData(iso){
+  const d = new Date(iso + 'T12:00:00');
+  if(isNaN(d)) return iso || '?';
+  const o = {weekday: 'short', day: 'numeric', month: 'short'};
+  if(d.getFullYear() !== new Date().getFullYear()) o.year = 'numeric';
+  return d.toLocaleDateString('it-IT', o);
+}
+function ferPeriodo(a){
+  if(a.oraDa) return ferData(a.dal) + ', dalle ' + a.oraDa + ' alle ' + a.oraA;
+  if(a.dal === a.al) return ferData(a.dal);
+  return 'da ' + ferData(a.dal) + ' a ' + ferData(a.al);
+}
+function ferTipoTxt(a){ return a.tipo === 'permesso' ? 'Permesso' : 'Ferie'; }
+function ferNomeAccount(){ return nomeDaAccount() || nomeDaEmail(ferMe()); }
+function normAssenza(id, d){
+  d = d || {};
+  const giorno = s => (/^\d{4}-\d{2}-\d{2}$/.test(txt(s)) ? txt(s) : '');
+  const dal = giorno(d.dal), al = giorno(d.al) || dal;
+  return {
+    id, tipo: d.tipo === 'permesso' ? 'permesso' : 'ferie', dal, al,
+    oraDa: txt(d.oraDa), oraA: txt(d.oraA), nota: txt(d.nota).trim(),
+    email: txt(d.email).toLowerCase(), nome: txt(d.nome) || nomeDaEmail(d.email),
+    stato: FER_STATI[d.stato] ? d.stato : 'attesa', creataAt: toIso(d.creataAt),
+    rispostaDa: txt(d.rispostaDa), rispostaDaEmail: txt(d.rispostaDaEmail).toLowerCase(),
+    rispostaAt: toIso(d.rispostaAt), rispostaNota: txt(d.rispostaNota).trim()
+  };
+}
+function ferSovrappone(a, b){
+  if(a.dal > b.al || b.dal > a.al) return false;
+  if(a.oraDa && b.oraDa) return a.oraDa < b.oraA && b.oraDa < a.oraA;
+  return true;
+}
+// Chi altro manca in quei giorni (per decidere): approvate e in attesa, tranne la stessa persona
+function ferAltriAssenti(a){
+  return ferTutte.filter(x => x.id !== a.id && x.email !== a.email
+    && (x.stato === 'approvata' || x.stato === 'attesa') && ferSovrappone(x, a))
+    .sort((x, y)=> x.dal.localeCompare(y.dal));
+}
+
+// ---- Avvisi: pallino sul pulsante, notifica di Windows (niente suono) ----
+let ferNoti = null;     // id -> stato già visti
+function ferVisto(){ try{ return localStorage.getItem(FERIE_VISTO_KEY + ferMe()) || ''; }catch(e){ return ''; } }
+function ferSegnaVisto(){ try{ localStorage.setItem(FERIE_VISTO_KEY + ferMe(), new Date().toISOString()); }catch(e){} }
+function ferDaApprovare(){ return ferApprova() ? ferTutte.filter(a => a.stato === 'attesa' && a.email !== ferMe()) : []; }
+function ferRisposteNuove(){
+  const v = ferVisto();
+  return ferMie.filter(a => a.rispostaAt && a.rispostaDaEmail !== ferMe() && (!v || a.rispostaAt > v));
+}
+function ferAggiornaBadge(flash){
+  const n = ferDaApprovare().length + ferRisposteNuove().length;
+  const b = document.getElementById('ferieBadge');
+  b.textContent = n; b.classList.toggle('zero', n === 0);
+  if(flash && n){ b.classList.add('flash'); setTimeout(()=> b.classList.remove('flash'), 1300); }
+}
+function ferAvvisi(){
+  const lista = ferVedeTutto() ? ferTutte : ferMie;
+  let flash = false;
+  if(ferNoti){
+    lista.forEach(a => {
+      const prima = ferNoti.get(a.id);
+      if(prima === undefined && a.stato === 'attesa' && ferApprova() && a.email !== ferMe()){
+        flash = true;
+        showNotif('Richiesta di ' + (a.tipo === 'permesso' ? 'permesso' : 'ferie'), a.nome + ' · ' + ferPeriodo(a), 'fer-' + a.id, ()=> ferApri('uff'));
+      } else if(prima && prima !== a.stato && a.email === ferMe() && a.rispostaDaEmail && a.rispostaDaEmail !== ferMe()
+        && ['approvata', 'rifiutata', 'annullata'].includes(a.stato)){
+        flash = true;
+        const t = {approvata: ' approvate ✓', rifiutata: ' rifiutate', annullata: ' annullate'}[a.stato];
+        showNotif((a.tipo === 'permesso' ? 'Permesso' + t.replace('ate', 'ato') : 'Ferie' + t),
+          ferPeriodo(a) + ' · da ' + (a.rispostaDa || 'ufficio') + (a.rispostaNota ? ' · ' + a.rispostaNota : ''), 'fer-' + a.id, ()=> ferApri('mie'));
+      }
+    });
+  }
+  ferNoti = new Map(lista.map(a => [a.id, a.stato]));
+  if(activeTab === 'ferie' && ferVista === 'mie') ferSegnaVisto();
+  ferAggiornaBadge(flash);
+}
+
+function subscribeFerie(){
+  const me = ferMe();
+  if(!me) return;
+  if(!ferVisto()) ferSegnaVisto();   // al primo avvio non si segnalano le risposte vecchie
+  const limite = ferPiuGiorni(ferOggi(), -FERIE_GIORNI_INDIETRO);
+  const errore = (err)=>{ ferErr = (err && err.code) || 'errore'; renderFerie(); };
+  if(ferVedeTutto()){
+    onSnapshot(query(ferAssenzeCol(), where('al', '>=', limite)), (snap)=>{
+      ferErr = ''; ferPronto = true;
+      ferTutte = snap.docs.map(x => normAssenza(x.id, x.data()));
+      ferMie = ferTutte.filter(a => a.email === me);
+      ferAvvisi(); renderFerie();
+    }, errore);
+  } else {
+    onSnapshot(query(ferAssenzeCol(), where('email', '==', me)), (snap)=>{
+      ferErr = ''; ferPronto = true;
+      ferMie = snap.docs.map(x => normAssenza(x.id, x.data()));
+      ferAvvisi(); renderFerie();
+    }, errore);
+    if(FERIE_ALTRI_VEDONO_CALENDARIO){
+      onSnapshot(query(ferCalCol(), where('al', '>=', limite)), (snap)=>{
+        ferCalErr = '';
+        ferCal = snap.docs.map(x => normAssenza(x.id, Object.assign({}, x.data(), {stato: 'approvata'})));
+        renderFerie();
+      }, (err)=>{ ferCalErr = (err && err.code) || 'errore'; renderFerie(); });
+    }
+  }
+}
+
+// ---- Apertura della sezione (pulsante "Ferie" nella barra in alto) ----
+function ferApri(vista){
+  if(activeTab !== 'ferie') ferPrevTab = activeTab;
+  document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('tab-ferie').classList.add('active');
+  document.getElementById('ferieBtn').classList.add('active');
+  activeTab = 'ferie';
+  ferVista = vista || (ferDaApprovare().length ? 'uff' : 'mie');
+  if(!ferViste().includes(ferVista)) ferVista = 'mie';
+  if(ferVista === 'mie') ferSegnaVisto();
+  updateFab();
+  window.scrollTo(0, 0);
+  try{ if(!(history.state && history.state.ferie)) history.pushState({ferie: true}, ''); }catch(e){}
+  renderFerie(true);
+  ferAggiornaBadge();
+}
+function ferChiudi(daIndietro){
+  document.getElementById('ferieBtn').classList.remove('active');
+  if(!daIndietro && history.state && history.state.ferie){ backIgnora = true; try{ history.back(); }catch(e){} }
+  vaiAScheda(ferPrevTab && ferPrevTab !== 'ferie' ? ferPrevTab : 'nuovo');
+}
+window.addEventListener('popstate', ()=>{
+  if(activeTab === 'ferie' && !(history.state && history.state.ferie)) ferChiudi(true);
+});
+// toccando una scheda in basso si esce dalla sezione (e si toglie la voce messa nella cronologia)
+document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', ()=>{
+  document.getElementById('ferieBtn').classList.remove('active');
+  if(!backIgnora && history.state && history.state.ferie){ backIgnora = true; try{ history.back(); }catch(e){} }
+}));
+document.getElementById('ferieBtn').addEventListener('click', ()=>{
+  if(activeTab === 'ferie') ferChiudi(); else ferApri();
+});
+document.getElementById('ferIndietro').addEventListener('click', ()=> ferChiudi());
+
+function ferViste(){
+  const v = ['mie'];
+  if(ferVedeTutto()) v.push('uff');
+  if(ferVedeTutto() || FERIE_ALTRI_VEDONO_CALENDARIO) v.push('cal');
+  return v;
+}
+
+// ---- Disegno ----
+function ferStatoHtml(a){
+  const s = FER_STATI[a.stato];
+  return '<span class="fer-stato ' + s[1] + '">' + s[0] + '</span>';
+}
+function ferCardHtml(a, modo){
+  // modo: 'mia' (le mie richieste) | 'uff' (da approvare / già risposte) | 'leggi' (Amministrazione)
+  const id = escAttr(a.id);
+  const chiusa = ['ritirata', 'annullata', 'rifiutata'].includes(a.stato) || a.al < ferOggi();
+  let h = '<div class="fer-card ' + a.stato + (chiusa ? ' chiusa' : '') + '">'
+    + '<div class="fer-top"><span class="fer-tipo">' + (a.tipo === 'permesso' ? '⏱ Permesso' : '🏖 Ferie') + '</span>'
+    + (modo !== 'mia' ? '<span class="fer-nome">' + escapeHtml(a.nome) + '</span>' : '') + '</div>'
+    + '<div class="fer-periodo">' + escapeHtml(ferPeriodo(a)) + '</div>'
+    + (a.nota ? '<div class="fer-nota">📝 ' + escapeHtml(a.nota) + '</div>' : '')
+    + ferStatoHtml(a)
+    + (a.creataAt ? '<div class="fer-meta">Chiesta ' + escapeHtml(formatOrderTime(a.creataAt)) + '</div>' : '');
+  if(a.rispostaAt && a.stato !== 'ritirata'){
+    const verbo = {approvata: 'Approvata', rifiutata: 'Rifiutata', annullata: 'Annullata'}[a.stato] || 'Risposta';
+    h += '<div class="fer-meta ' + (a.stato === 'approvata' ? 'ok' : '') + '">' + verbo + ' da <b>' + escapeHtml(a.rispostaDa || '?') + '</b> · ' + escapeHtml(formatOrderTime(a.rispostaAt)) + '</div>'
+      + (a.rispostaNota ? '<div class="fer-risp">💬 ' + escapeHtml(a.rispostaNota) + '</div>' : '');
+  }
+  if(modo === 'uff' && a.stato === 'attesa'){
+    const altri = ferAltriAssenti(a);
+    h += '<div class="fer-altri' + (altri.length ? ' warn' : '') + '">' + (altri.length
+      ? '<b>In quei giorni manca già:</b><br>' + altri.map(x => escapeHtml(x.nome) + ' · ' + (x.tipo === 'permesso' ? 'permesso ' : 'ferie ') + escapeHtml(ferPeriodo(x)) + (x.stato === 'attesa' ? ' <i>(in attesa)</i>' : '')).join('<br>')
+      : 'In quei giorni non manca nessun altro.') + '</div>';
+    if(ferApprova() && a.email !== ferMe()){
+      h += '<input class="field-input fer-risp-in" data-fer-nota="' + id + '" maxlength="200" placeholder="Nota per ' + escAttr(a.nome) + ' (facoltativa)">'
+        + '<div class="ord-actions"><button class="prep-btn fer-ok" data-fer-approva="' + id + '">✓ Approva</button>'
+        + '<button class="prep-btn danger" data-fer-rifiuta="' + id + '">✗ Rifiuta</button></div>';
+    } else if(ferApprova()){
+      h += '<div class="fer-meta">È una tua richiesta: la approva un collega dell\'ufficio.</div>';
+    }
+  }
+  if(modo === 'uff' && a.stato === 'approvata' && a.al >= ferOggi() && ferApprova() && a.email !== ferMe()){
+    h += '<div class="ord-actions"><button class="prep-btn ghost" data-fer-annulla="' + id + '">Annulla l\'approvazione</button></div>';
+  }
+  if(modo === 'mia' && a.stato === 'attesa'){
+    h += '<div class="ord-actions"><button class="prep-btn danger" data-fer-ritira="' + id + '">Ritira la richiesta</button></div>';
+  }
+  if(modo === 'mia' && a.stato === 'approvata' && a.al >= ferOggi()){
+    h += '<div class="fer-meta">Per cambiarla o annullarla chiedi in ufficio.</div>';
+  }
+  return h + '</div>';
+}
+function ferFormHtml(){
+  const oggi = ferOggi();
+  const perm = ferTipo === 'permesso';
+  return '<div class="ord-form fer-form">'
+    + '<div class="fer-chi">Richiesta a nome di <b>' + escapeHtml(ferNomeAccount()) + '</b> <span>(' + escapeHtml(ferMe()) + ')</span></div>'
+    + '<div class="ctype-row" role="radiogroup" aria-label="Tipo di richiesta">'
+    + '<button type="button" class="ctype-btn' + (perm ? '' : ' active') + '" data-fer-tipo="ferie" role="radio" aria-checked="' + !perm + '">🏖 Ferie</button>'
+    + '<button type="button" class="ctype-btn' + (perm ? ' active' : '') + '" data-fer-tipo="permesso" role="radio" aria-checked="' + perm + '">⏱ Permesso</button></div>'
+    + (perm
+      ? '<div class="fer-row3"><div><label class="ord-lbl" for="ferDal">Giorno</label><input class="field-input" id="ferDal" type="date" value="' + oggi + '"></div>'
+        + '<div><label class="ord-lbl" for="ferOraDa">Dalle</label><input class="field-input" id="ferOraDa" type="time" step="900" value="08:00"></div>'
+        + '<div><label class="ord-lbl" for="ferOraA">Alle</label><input class="field-input" id="ferOraA" type="time" step="900" value="12:00"></div></div>'
+      : '<div class="fer-row2"><div><label class="ord-lbl" for="ferDal">Dal giorno</label><input class="field-input" id="ferDal" type="date" value="' + oggi + '"></div>'
+        + '<div><label class="ord-lbl" for="ferAl">Al giorno (compreso)</label><input class="field-input" id="ferAl" type="date" value="' + oggi + '"></div></div>')
+    + '<div><label class="ord-lbl" for="ferNota">Nota (facoltativa)</label><input class="field-input" id="ferNota" maxlength="200" autocomplete="off" placeholder="Es. matrimonio di mio fratello"></div>'
+    + '<button class="submit-btn" id="ferInvia">Invia la richiesta all\'ufficio</button></div>';
+}
+function ferCalendarioHtml(){
+  const fonte = ferVedeTutto() ? ferTutte.filter(a => a.stato === 'approvata' || a.stato === 'attesa') : ferCal;
+  if(!ferMese) ferMese = ferOggi().slice(0, 7);
+  const [Y, M] = ferMese.split('-').map(Number);
+  const primo = new Date(Y, M - 1, 1, 12), giorni = new Date(Y, M, 0).getDate();
+  const vuoti = (primo.getDay() + 6) % 7;   // settimana da lunedì
+  const z = n => String(n).padStart(2, '0');
+  const titolo = primo.toLocaleDateString('it-IT', {month: 'long', year: 'numeric'});
+  const oggi = ferOggi();
+  let h = '<div class="fer-cal-head"><button class="prep-btn ghost" data-fer-mese="-1" aria-label="Mese prima">‹</button>'
+    + '<b>' + escapeHtml(titolo.charAt(0).toUpperCase() + titolo.slice(1)) + '</b>'
+    + '<button class="prep-btn ghost" data-fer-mese="1" aria-label="Mese dopo">›</button></div>'
+    + '<div class="fer-cal">' + ['lun', 'mar', 'mer', 'gio', 'ven', 'sab', 'dom'].map(g => '<div class="fer-cal-dow">' + g + '</div>').join('');
+  for(let i = 0; i < vuoti; i++) h += '<div class="fer-cal-day vuoto"></div>';
+  for(let g = 1; g <= giorni; g++){
+    const iso = Y + '-' + z(M) + '-' + z(g);
+    const qui = fonte.filter(a => a.dal <= iso && a.al >= iso);
+    const dow = (vuoti + g - 1) % 7;
+    h += '<button type="button" class="fer-cal-day' + (iso === oggi ? ' oggi' : '') + (iso === ferGiornoSel ? ' sel' : '') + (dow >= 5 ? ' festa' : '') + '" data-fer-giorno="' + iso + '">'
+      + '<span class="fer-cal-n">' + g + '</span>'
+      + qui.slice(0, 3).map(a => '<span class="fer-cal-who ' + a.stato + '">' + (a.oraDa ? '⏱' : '') + escapeHtml(a.nome) + '</span>').join('')
+      + (qui.length > 3 ? '<span class="fer-cal-more">+' + (qui.length - 3) + '</span>' : '')
+      + '</button>';
+  }
+  h += '</div>';
+  if(ferVedeTutto()) h += '<div class="fer-legenda"><span class="fer-cal-who approvata">Approvata</span> <span class="fer-cal-who attesa">In attesa</span> <span>⏱ = permesso a ore</span></div>';
+  // elenco sotto: il giorno toccato, oppure tutto il mese
+  const inizio = Y + '-' + z(M) + '-01', fine = Y + '-' + z(M) + '-' + z(giorni);
+  const elenco = fonte.filter(a => ferGiornoSel ? (a.dal <= ferGiornoSel && a.al >= ferGiornoSel) : (a.dal <= fine && a.al >= inizio))
+    .sort((a, b)=> a.dal.localeCompare(b.dal) || a.nome.localeCompare(b.nome));
+  h += '<div class="qa-heading">' + (ferGiornoSel ? 'Assenti ' + escapeHtml(ferData(ferGiornoSel)) + ' <button class="fer-link" data-fer-giorno="">mostra tutto il mese</button>' : 'Assenze del mese') + '</div>';
+  h += elenco.length ? '<div class="fer-elenco">' + elenco.map(a => '<div class="fer-riga">'
+      + '<b>' + escapeHtml(a.nome) + '</b> assente ' + escapeHtml(a.oraDa ? ferData(a.dal) + ' dalle ' + a.oraDa + ' alle ' + a.oraA : (a.dal === a.al ? ferData(a.dal) : 'dal ' + ferData(a.dal) + ' al ' + ferData(a.al)))
+      + (ferVedeTutto() ? ' · ' + (a.tipo === 'permesso' ? 'permesso' : 'ferie') + (a.stato === 'attesa' ? ' <i>(in attesa)</i>' : '') : '')
+      + '</div>').join('') + '</div>'
+    : '<div class="ord-vuoto">' + (ferGiornoSel ? 'Nessuno assente quel giorno.' : 'Nessuna assenza questo mese.') + '</div>';
+  if(!ferVedeTutto()) h += '<div class="fer-meta">Qui compaiono solo le assenze già approvate dall\'ufficio.</div>';
+  return h;
+}
+// Le letture arrivano da Firebase in qualsiasi momento: nel modulo "Le mie
+// richieste" si ridisegna solo l'elenco (le date scritte restano); nelle altre
+// viste, se si sta scrivendo una nota di risposta si aspetta di aver finito.
+function renderFerie(forza){
+  if(activeTab !== 'ferie') return;
+  const box = document.getElementById('ferContenuto');
+  const foc = document.activeElement;
+  if(!forza && ferVista === 'mie' && document.getElementById('ferInvia')){
+    ferDisegnaTesta();
+    ferDisegnaListaMie();
+    return;
+  }
+  if(!forza && foc && box.contains(foc) && foc.tagName === 'INPUT'){
+    if(!renderFerie._attesa){
+      renderFerie._attesa = true;
+      foc.addEventListener('blur', ()=> setTimeout(()=>{ renderFerie._attesa = false; renderFerie(); }, 250), {once: true});
+    }
+    return;
+  }
+  ferDisegnaTesta();
+  let h = '';
+  if(ferVista === 'mie'){
+    h = ferFormHtml() + '<div class="qa-heading">Le mie richieste</div><div class="ord-list" id="ferListaMie"></div>';
+  } else if(ferVista === 'uff'){
+    const attesa = ferTutte.filter(a => a.stato === 'attesa').sort((a, b)=> a.dal.localeCompare(b.dal));
+    const prossime = ferTutte.filter(a => a.stato === 'approvata' && a.al >= ferOggi()).sort((a, b)=> a.dal.localeCompare(b.dal));
+    const recenti = ferTutte.filter(a => ['rifiutata', 'annullata', 'ritirata'].includes(a.stato) || (a.stato === 'approvata' && a.al < ferOggi()))
+      .sort((a, b)=> (b.rispostaAt || b.creataAt || '').localeCompare(a.rispostaAt || a.creataAt || '')).slice(0, 15);
+    const modo = ferApprova() ? 'uff' : 'leggi';
+    h = '<div class="qa-heading">In attesa di risposta ' + (attesa.length ? '(' + attesa.length + ')' : '') + '</div>'
+      + '<div class="ord-list">' + (attesa.length ? attesa.map(a => ferCardHtml(a, modo)).join('') : '<div class="ord-vuoto">Nessuna richiesta da guardare 👍</div>') + '</div>'
+      + '<div class="qa-heading">Approvate, in corso e prossime</div>'
+      + '<div class="ord-list">' + (prossime.length ? prossime.map(a => ferCardHtml(a, modo)).join('') : '<div class="ord-vuoto">Nessuna.</div>') + '</div>'
+      + (recenti.length ? '<div class="qa-heading">Ultime chiuse</div><div class="ord-list">' + recenti.map(a => ferCardHtml(a, modo)).join('') + '</div>' : '');
+  } else {
+    h = (ferCalErr && !ferVedeTutto() ? '<div class="prep-warning">⚠️ Il calendario non è ancora attivo: mancano le regole nuove in Firebase.</div>' : '') + ferCalendarioHtml();
+  }
+  // stessa pagina di prima: non si tocca niente (restano le conferme «Tocca ancora»)
+  if(!forza && box._ultimo === h) return;
+  box._ultimo = h;
+  const note = {};
+  box.querySelectorAll('[data-fer-nota]').forEach(i => { if(i.value) note[i.dataset.ferNota] = i.value; });
+  box.innerHTML = h;
+  box.querySelectorAll('[data-fer-nota]').forEach(i => { if(note[i.dataset.ferNota]) i.value = note[i.dataset.ferNota]; });
+  if(ferVista === 'mie') ferDisegnaListaMie(true);
+  ferCollega(box);
+}
+function ferDisegnaTesta(){
+  const w = document.getElementById('ferWarning');
+  const errTxt = ferErr === 'permission-denied'
+    ? '⚠️ Ferie e permessi non sono ancora attivi: in Firebase vanno pubblicate le regole nuove (v22).'
+    : ferErr ? '⚠️ Non riesco a leggere le richieste: controlla la connessione e ricarica la pagina.' : '';
+  w.textContent = errTxt; w.classList.toggle('hidden', !errTxt);
+  const viste = ferViste();
+  const nUff = ferDaApprovare().length;
+  const nomi = {mie: 'Le mie richieste', uff: ferApprova() ? 'Da approvare' : 'Tutte le richieste', cal: 'Calendario'};
+  document.getElementById('ferSwitch').innerHTML = viste.length > 1 ? viste.map(v =>
+    '<button class="chip' + (v === ferVista ? ' active' : '') + '" data-fer-vista="' + v + '">' + nomi[v]
+    + (v === 'uff' && nUff ? '<span class="chip-count">' + nUff + '</span>' : '') + '</button>').join('') : '';
+  document.querySelectorAll('[data-fer-vista]').forEach(b => b.onclick = ()=>{
+    ferVista = b.dataset.ferVista; ferGiornoSel = '';
+    if(ferVista === 'mie') ferSegnaVisto();
+    renderFerie(true); ferAggiornaBadge();
+  });
+}
+function ferDisegnaListaMie(forza){
+  const L = document.getElementById('ferListaMie');
+  if(!L) return;
+  const oggi = ferOggi();
+  // prima quelle aperte (in attesa o ancora da fare), poi le passate; max 20
+  const aperte = ferMie.filter(a => a.al >= oggi && ['attesa', 'approvata'].includes(a.stato)).sort((a, b)=> a.dal.localeCompare(b.dal));
+  const altre = ferMie.filter(a => !aperte.includes(a)).sort((a, b)=> (b.creataAt || '').localeCompare(a.creataAt || '')).slice(0, 20);
+  const h = (aperte.length || altre.length)
+    ? aperte.concat(altre).map(a => ferCardHtml(a, 'mia')).join('')
+    : '<div class="ord-vuoto">' + (ferPronto ? 'Nessuna richiesta ancora.' : 'Carico…') + '</div>';
+  if(!forza && L._ultimo === h) return;
+  L._ultimo = h;
+  L.innerHTML = h;
+  L.querySelectorAll('[data-fer-ritira]').forEach(b => armaConferma(b, 'Tocca ancora: ritira', ()=>{
+    b.disabled = true; ferCambiaStato(b.dataset.ferRitira, 'ritirata');
+  }));
+}
+function ferCollega(box){
+  box.querySelectorAll('[data-fer-tipo]').forEach(b => b.addEventListener('click', ()=>{ ferTipo = b.dataset.ferTipo; renderFerie(true); }));
+  const dal = document.getElementById('ferDal'), al = document.getElementById('ferAl');
+  if(dal && al) dal.addEventListener('change', ()=>{ if(!al.value || al.value < dal.value) al.value = dal.value; });
+  const inv = document.getElementById('ferInvia');
+  if(inv) inv.addEventListener('click', ferInvia);
+  box.querySelectorAll('[data-fer-approva]').forEach(b => b.addEventListener('click', ()=>{
+    b.disabled = true; ferCambiaStato(b.dataset.ferApprova, 'approvata');
+  }));
+  box.querySelectorAll('[data-fer-rifiuta]').forEach(b => armaConferma(b, 'Tocca ancora: rifiuta', ()=>{
+    b.disabled = true; ferCambiaStato(b.dataset.ferRifiuta, 'rifiutata');
+  }));
+  box.querySelectorAll('[data-fer-annulla]').forEach(b => armaConferma(b, 'Tocca ancora: annulla le ferie approvate', ()=>{
+    b.disabled = true; ferCambiaStato(b.dataset.ferAnnulla, 'annullata');
+  }));
+  box.querySelectorAll('[data-fer-mese]').forEach(b => b.addEventListener('click', ()=>{
+    const [Y, M] = ferMese.split('-').map(Number);
+    const d = new Date(Y, M - 1 + Number(b.dataset.ferMese), 1, 12);
+    ferMese = ferIsoGiorno(d).slice(0, 7); ferGiornoSel = '';
+    renderFerie(true);
+  }));
+  box.querySelectorAll('[data-fer-giorno]').forEach(b => b.addEventListener('click', ()=>{
+    ferGiornoSel = (b.dataset.ferGiorno === ferGiornoSel) ? '' : b.dataset.ferGiorno;
+    renderFerie(true);
+  }));
+}
+
+// ---- Scritture ----
+function ferErrore(e){
+  const c = (e && (e.ferie || e.code)) || '';
+  const msg = {
+    'permission-denied': 'Firebase ha rifiutato: mancano le regole nuove (v22) nella console di Firebase.',
+    'cambiata': 'Nel frattempo la richiesta è cambiata: guarda lo stato aggiornato.',
+    'sparita': 'La richiesta non c\'è più.'
+  }[c];
+  showPrepToast(msg || 'Non salvato: controlla la connessione e riprova.' + (c ? ' (' + c + ')' : ''));
+}
+async function ferInvia(){
+  const btn = document.getElementById('ferInvia');
+  const perm = ferTipo === 'permesso';
+  const dal = (document.getElementById('ferDal').value || '').trim();
+  const al = perm ? dal : (document.getElementById('ferAl').value || '').trim();
+  const oraDa = perm ? (document.getElementById('ferOraDa').value || '').slice(0, 5) : null;
+  const oraA = perm ? (document.getElementById('ferOraA').value || '').slice(0, 5) : null;
+  const nota = document.getElementById('ferNota').value.trim().slice(0, 200);
+  const giorno = /^\d{4}-\d{2}-\d{2}$/;
+  if(!giorno.test(dal) || !giorno.test(al)) return showPrepToast('Scegli ' + (perm ? 'il giorno.' : 'il primo e l\'ultimo giorno.'), true);
+  if(al < dal) return showPrepToast('L\'ultimo giorno viene prima del primo: controlla le date.', true);
+  if(ferGiorniTra(ferOggi(), dal) < -30) return showPrepToast('Il giorno è di più di un mese fa: controlla la data.', true);
+  if(ferGiorniTra(dal, al) >= FERIE_MAX_GIORNI) return showPrepToast('Più di ' + FERIE_MAX_GIORNI + ' giorni: parlane direttamente in ufficio.', true);
+  if(perm){
+    if(!/^\d{2}:\d{2}$/.test(oraDa) || !/^\d{2}:\d{2}$/.test(oraA)) return showPrepToast('Scrivi dalle che ora alle che ora.', true);
+    if(oraA <= oraDa) return showPrepToast('L\'ora di fine deve venire dopo quella d\'inizio.', true);
+  }
+  const nuova = {tipo: perm ? 'permesso' : 'ferie', dal, al, oraDa, oraA};
+  const doppia = ferMie.find(a => ['attesa', 'approvata'].includes(a.stato) && ferSovrappone(a, nuova));
+  if(doppia) return showPrepToast('Hai già una richiesta ' + (doppia.stato === 'attesa' ? 'in attesa' : 'approvata') + ' per quei giorni (' + ferPeriodo(doppia) + ').', true);
+  btn.disabled = true;
+  try{
+    await withTimeout(setDoc(doc(ferAssenzeCol()), Object.assign(nuova, {
+      nota, email: ferMe(), nome: ferNomeAccount(), uid: viewerId || null,
+      stato: 'attesa', creataAt: new Date().toISOString()
+    })));
+    ferTipo = 'ferie';
+    showPrepToast('Richiesta inviata all\'ufficio ✓ Qui sotto vedi quando rispondono.', true);
+    renderFerie(true);
+  }catch(e){ ferErrore(e); btn.disabled = false; }
+}
+// stato nuovo: ritirata (chi l'ha chiesta, se in attesa) · approvata / rifiutata (ufficio, se in attesa)
+// · annullata (ufficio, se approvata). Nello stesso momento si aggiorna il calendario comune.
+async function ferCambiaStato(id, stato){
+  const notaEl = document.querySelector('[data-fer-nota="' + CSS.escape(id) + '"]');
+  const notaRisp = notaEl ? notaEl.value.trim().slice(0, 200) : '';
+  const ref = doc(ferAssenzeCol(), id), calRef = doc(ferCalCol(), id);
+  const now = new Date().toISOString();
+  try{
+    await withTimeout(runTransaction(fbDb, async (tx)=>{
+      const snap = await tx.get(ref);
+      if(!snap.exists()) throw {ferie: 'sparita'};
+      const a = normAssenza(id, snap.data());
+      const da = stato === 'annullata' ? 'approvata' : 'attesa';
+      if(a.stato !== da) throw {ferie: 'cambiata'};
+      if(stato === 'ritirata'){
+        tx.update(ref, {stato, ritirataAt: now});
+        return;
+      }
+      const patch = {stato, rispostaDa: ferNomeAccount(), rispostaDaEmail: ferMe(), rispostaAt: now};
+      if(stato !== 'annullata') patch.rispostaNota = notaRisp;
+      else if(notaRisp) patch.rispostaNota = notaRisp;
+      tx.update(ref, patch);
+      if(stato === 'approvata') tx.set(calRef, {nome: a.nome, dal: a.dal, al: a.al, oraDa: a.oraDa || null, oraA: a.oraA || null});
+      if(stato === 'annullata') tx.delete(calRef);
+    }));
+    showQuickFeedback({ritirata: 'Richiesta ritirata', approvata: 'Approvata ✓', rifiutata: 'Rifiutata', annullata: 'Approvazione annullata'}[stato]);
+  }catch(e){ ferErrore(e); renderFerie(true); }
+}
+
 // ---------------- Init & realtime sync ----------------
 (async function init(){
   await initCapabilities();
@@ -4707,6 +5274,7 @@ ordAddBtn.addEventListener('click', async ()=>{
   // v20: arrivando dai Noleggi (index.html#ordini / #prep / #nuovo) si apre la scheda giusta
   const vaiHash = ()=>{
     const h = (location.hash || '').slice(1);
+    if(h === 'ferie'){ ferApri(); try{ history.replaceState({ferie: true}, '', location.pathname); }catch(e){} return; }
     if(['nuovo', 'ordini', 'prep', 'ordinare'].includes(h)){ vaiAScheda(h); try{ history.replaceState(null, '', location.pathname); }catch(e){} }
   };
   vaiHash();
@@ -4724,6 +5292,9 @@ ordAddBtn.addEventListener('click', async ()=>{
 
   // v21.4: imprese già usate, per i suggerimenti nel campo Cliente
   subscribeClienti();
+
+  // v22: ferie e permessi
+  subscribeFerie();
 
   subscribeFavorites((favs2)=>{
     FAVORITES = favs2;
