@@ -1428,6 +1428,13 @@ button:active:not(:disabled),.tab:active,.btn:active{transform:scale(.95);}
 .inv-nome{background:var(--card);border:1px solid var(--accent);border-radius:10px;padding:14px;margin-bottom:14px;display:grid;gap:10px;}
 .inv-ver{font-size:11px;opacity:.6;}
 .inv-topbar .brand-sub{display:inline !important;}
+.inv-due{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.inv-due.inv-uno{grid-template-columns:1fr;}
+.inv-scan{position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:2000;display:flex;align-items:center;justify-content:center;padding:16px;}
+.inv-scan-in{background:#fff;border-radius:14px;padding:14px;width:100%;max-width:480px;display:flex;flex-direction:column;gap:12px;}
+.inv-scan-tit{font-weight:700;font-size:16px;}
+#invScanBox{width:100%;min-height:240px;background:#000;border-radius:10px;overflow:hidden;}
+#invScanBox video{width:100% !important;}
 @media (max-width:440px){#opNome{display:none;}.inv-topbar .brand-sub{font-size:11px;}}
 </style>
 </head>
@@ -1458,6 +1465,7 @@ button:active:not(:disabled),.tab:active,.btn:active{transform:scale(.95);}
     <input class="field-input" id="nomeInput" placeholder="Es. Mario" maxlength="40" autocomplete="off">
     <button class="submit-btn" id="nomeSalva" type="button">Salva il nome</button>
   </div>
+  <div class="inv-scan inv-hidden" id="invScan"><div class="inv-scan-in"><div class="inv-scan-tit">Inquadra il codice a barre</div><div id="invScanBox"></div><button type="button" class="submit-btn" id="invScanChiudi">Chiudi</button></div></div>
   <div class="inv-chiuso" id="invChiuso"><b>Caricamento…</b></div>
   <section id="tab-inventario">
     <div class="prep-warning hidden" id="invWarning" role="alert"></div>
@@ -1468,7 +1476,8 @@ button:active:not(:disabled),.tab:active,.btn:active{transform:scale(.95);}
         <label class="ord-lbl" for="invCerca">Articolo</label>
         <input class="field-input" id="invCerca" placeholder="Nome o codice (es. bioflex grigio)" autocomplete="off" maxlength="120" enterkeyhint="search">
       </div>
-      <button type="button" class="prep-btn ghost inv-detta" id="invDetta">🎤 Detta (più articoli di fila)</button>
+      <div class="inv-due"><button type="button" class="prep-btn ghost inv-detta" id="invScanBtn">📷 Codice a barre</button>
+      <button type="button" class="prep-btn ghost inv-detta" id="invDetta">🎤 Detta (più articoli di fila)</button></div>
       <div class="ord-sugg" id="invSugg"></div>
       <div class="inv-scelto inv-hidden" id="invScelto"></div>
       <div class="inv-qrow">
@@ -1684,7 +1693,7 @@ document.getElementById('nomeSalva').addEventListener('click', async ()=>{
 });
 
 // ---------------- catalogo (lo manda il programma ordini) ----------------
-// Righe [descrizione, um, visibile, codice]. Resta in memoria sul telefono (la stessa
+// Righe [descrizione, um, visibile, codice, codici a barre (da Metodo, separati da ;)]. Resta in memoria sul telefono (la stessa
 // memoria dell'app magazzino, perché il sito è lo stesso). Se il programma non l'ha
 // ancora mandato, si usa quello scritto dentro l'app magazzino.
 let PRODUCTS = [];
@@ -1696,10 +1705,12 @@ function applicaCatalogo(righe){
   const nuovo = [];
   for(const r of righe){
     if(!Array.isArray(r) || typeof r[0] !== 'string') return false;
-    nuovo.push([r[0], typeof r[1] === 'string' ? r[1] : '', 0, normalize(r[0]), !r[2], typeof r[3] === 'string' ? r[3] : '']);
+    nuovo.push([r[0], typeof r[1] === 'string' ? r[1] : '', 0, normalize(r[0]), !r[2], typeof r[3] === 'string' ? r[3] : '',
+      typeof r[4] === 'string' ? r[4] : '']);
   }
   PRODUCTS = nuovo;
   CERCA_IDX = null;
+  BARRE_IDX = null;
   return true;
 }
 function catalogoDaMemoria(){
@@ -2435,6 +2446,85 @@ function invDetta(){
   renderInvProposte();
 }
 document.getElementById('invDetta').addEventListener('click', invDetta);
+
+
+// ---------------- codici a barre (fotocamera) ----------------
+// I codici a barre arrivano da Metodo con il catalogo (5° posto di ogni riga, separati da ";").
+let invScanner = null;
+let BARRE_IDX = null;        // codice -> posizione nel catalogo
+function invCaricaLettore(){
+  if(window.__Html5QrcodeLibrary__) return Promise.resolve();
+  return new Promise((ok, ko)=>{
+    const sc = document.createElement('script');
+    sc.src = './html5-qrcode.min.js'; sc.onload = ()=> ok(); sc.onerror = ()=> ko(new Error('lettore'));
+    document.head.appendChild(sc);
+  });
+}
+function invCercaBarre(code){
+  if(!BARRE_IDX){
+    BARRE_IDX = new Map();
+    PRODUCTS.forEach((p, i)=>{
+      if(p[4]) return;
+      String(p[6] || '').split(';').forEach(c => { if(c && !BARRE_IDX.has(c)) BARRE_IDX.set(c, i); });
+      if(p[5] && !BARRE_IDX.has(String(p[5]))) BARRE_IDX.set(String(p[5]), i);
+    });
+  }
+  if(BARRE_IDX.has(code)) return BARRE_IDX.get(code);
+  // EAN-13 che comincia con 0 = UPC-A (12 cifre) e viceversa
+  if(code.length === 13 && code[0] === '0' && BARRE_IDX.has(code.slice(1))) return BARRE_IDX.get(code.slice(1));
+  if(code.length === 12 && BARRE_IDX.has('0' + code)) return BARRE_IDX.get('0' + code);
+  return -1;
+}
+async function invScanChiudi(){
+  const ov = document.getElementById('invScan');
+  ov.classList.add('inv-hidden');
+  if(invScanner){ try{ await invScanner.stop(); }catch(e){} try{ invScanner.clear(); }catch(e){} invScanner = null; }
+}
+async function invLetto(code){
+  await invScanChiudi();
+  code = String(code || '').trim();
+  if(!code) return;
+  if(navigator.vibrate) try{ navigator.vibrate(60); }catch(e){}
+  const i = invCercaBarre(code);
+  if(i < 0){
+    invReset(false);
+    showPrepToast('Il codice ' + code + ' non è in Metodo: cerca l\'articolo scrivendo o dettando.', true, 6000);
+    invCerca.focus();
+    return;
+  }
+  const p = PRODUCTS[i];
+  invScelto = {desc: p[0], um: (p[1] || '').toUpperCase(), codice: p[5] || ''};
+  invCerca.value = p[0];
+  document.getElementById('invSugg').innerHTML = '';
+  invDoppioOk = ''; invNascondiDoppio();
+  renderInvScelto();
+  showQuickFeedback('Trovato ✓');
+  invQta.focus();
+}
+async function invScan(){
+  const ov = document.getElementById('invScan');
+  ov.classList.remove('inv-hidden');
+  try{
+    await invCaricaLettore();
+    const L = window.__Html5QrcodeLibrary__, F = L.Html5QrcodeSupportedFormats;
+    invScanner = new L.Html5Qrcode('invScanBox', {verbose: false, useBarCodeDetectorIfSupported: true,
+      formatsToSupport: [F.EAN_13, F.EAN_8, F.UPC_A, F.UPC_E, F.CODE_128, F.CODE_39, F.ITF, F.QR_CODE]});
+    await invScanner.start({facingMode: 'environment'}, {fps: 10, qrbox: (w, h)=> ({width: Math.floor(w * 0.85), height: Math.floor(Math.min(h, w) * 0.45)})},
+      (txt)=> invLetto(txt), ()=>{});
+  }catch(e){
+    await invScanChiudi();
+    showPrepToast('Non riesco ad aprire la fotocamera: permetti la fotocamera all\'app e riprova.', true, 6000);
+  }
+}
+document.getElementById('invScanBtn').addEventListener('click', invScan);
+// il pulsante compare solo quando il catalogo ha i codici a barre di Metodo
+function invMostraScan(){
+  const c = PRODUCTS.some(p => p[6]);
+  document.getElementById('invScanBtn').classList.toggle('inv-hidden', !c);
+  document.querySelector('.inv-due').classList.toggle('inv-uno', !c);
+}
+setInterval(invMostraScan, 3000); invMostraScan();
+document.getElementById('invScanChiudi').addEventListener('click', invScanChiudi);
 
 
 // ---------------- avvio ----------------
