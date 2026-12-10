@@ -2102,7 +2102,7 @@ async function invGia(k){
 function invScrivi(d){
   return setDoc(doc(invCol()), {
     sessione: INV.sessione, descrizione: d.desc, chiave: invChiave(d.desc), um: d.um, libero: !!d.libero, codice: d.codice || '',
-    qta: d.qta, settore: invSettore, nome: operatorName, email: (currentEmail || '').toLowerCase(), uid: viewerId || null,
+    qta: d.qta, settore: '', nome: operatorName, email: (currentEmail || '').toLowerCase(), uid: viewerId || null,
     creatoAt: new Date().toISOString(), aggiornatoAt: serverTimestamp(), cancellata: false, ricontare: false
   });
 }
