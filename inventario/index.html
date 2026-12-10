@@ -1430,6 +1430,8 @@ button:active:not(:disabled),.tab:active,.btn:active{transform:scale(.95);}
 .inv-topbar .brand-sub{display:inline !important;}
 .inv-due{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
 .inv-due.inv-uno{grid-template-columns:1fr;}
+.inv-barre{background:#FFF6D6;border:1px solid #E9C46A;border-radius:10px;padding:10px 12px;font-size:14px;line-height:1.4;}
+.inv-barre .prep-btn{margin-top:8px;width:100%;}
 .inv-scan{position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:2000;display:flex;align-items:center;justify-content:center;padding:16px;}
 .inv-scan-in{background:#fff;border-radius:14px;padding:14px;width:100%;max-width:480px;display:flex;flex-direction:column;gap:12px;}
 .inv-scan-tit{font-weight:700;font-size:16px;}
@@ -1478,6 +1480,7 @@ button:active:not(:disabled),.tab:active,.btn:active{transform:scale(.95);}
       </div>
       <div class="inv-due"><button type="button" class="prep-btn ghost inv-detta" id="invScanBtn">📷 Codice a barre</button>
       <button type="button" class="prep-btn ghost inv-detta" id="invDetta">🎤 Detta (più articoli di fila)</button></div>
+      <div class="inv-barre inv-hidden" id="invBarre"></div>
       <div class="ord-sugg" id="invSugg"></div>
       <div class="inv-scelto inv-hidden" id="invScelto"></div>
       <div class="inv-qrow">
@@ -2111,11 +2114,12 @@ async function invGia(k){
   return snap.docs.map(x => normInv(x.id, x.data())).filter(r => !r.cancellata);
 }
 function invScrivi(d){
-  return setDoc(doc(invCol()), {
+  const extra = d.barre ? {barre: d.barre} : {};
+  return setDoc(doc(invCol()), Object.assign(extra, {
     sessione: INV.sessione, descrizione: d.desc, chiave: invChiave(d.desc), um: d.um, libero: !!d.libero, codice: d.codice || '',
     qta: d.qta, settore: '', nome: operatorName, email: (currentEmail || '').toLowerCase(), uid: viewerId || null,
     creatoAt: new Date().toISOString(), aggiornatoAt: serverTimestamp(), cancellata: false, ricontare: false
-  });
+  }));
 }
 async function invSalva(){
   if(!INV.aperto){ showPrepToast('L\'inventario è chiuso.'); return; }
@@ -2147,7 +2151,9 @@ async function invSalva(){
         return;
       }
     }
-    const pronto = invScrivi({desc, um, libero: !invScelto, codice: invScelto ? (invScelto.codice || '') : '', qta: q});
+    const pronto = invScrivi({desc, um, libero: !invScelto, codice: invScelto ? (invScelto.codice || '') : '', qta: q, barre: invBarre});
+    if(invBarre) showPrepToast('Salvato ✓ e segnato il codice a barre per Metodo', true, 3000);
+    invBarre = ''; invMostraBarre();
     invReset(true);
     invCerca.focus();
     await withTimeout(pronto);
@@ -2451,6 +2457,15 @@ document.getElementById('invDetta').addEventListener('click', invDetta);
 // ---------------- codici a barre (fotocamera) ----------------
 // I codici a barre arrivano da Metodo con il catalogo (5° posto di ogni riga, separati da ";").
 let invScanner = null;
+let invBarre = '';           // codice letto che Metodo non conosce: va salvato con la riga, per inserirlo in Metodo
+function invMostraBarre(){
+  const b = document.getElementById('invBarre');
+  if(!b) return;
+  if(!invBarre){ b.classList.add('inv-hidden'); b.innerHTML = ''; return; }
+  b.innerHTML = '📷 Codice a barre <b>' + escapeHtml(invBarre) + '</b>: non è in Metodo. Cerca l\'articolo e salvalo: il codice viene segnato per inserirlo in Metodo. <button type="button" class="prep-btn ghost" id="invBarreNo">Lascia stare</button>';
+  b.classList.remove('inv-hidden');
+  b.querySelector('#invBarreNo').addEventListener('click', ()=>{ invBarre = ''; invMostraBarre(); });
+}
 let BARRE_IDX = null;        // codice -> posizione nel catalogo
 function invCaricaLettore(){
   if(window.__Html5QrcodeLibrary__) return Promise.resolve();
@@ -2488,10 +2503,11 @@ async function invLetto(code){
   const i = invCercaBarre(code);
   if(i < 0){
     invReset(false);
-    showPrepToast('Il codice ' + code + ' non è in Metodo: cerca l\'articolo scrivendo o dettando.', true, 6000);
+    invBarre = code; invMostraBarre();
     invCerca.focus();
     return;
   }
+  invBarre = ''; invMostraBarre();
   const p = PRODUCTS[i];
   invScelto = {desc: p[0], um: (p[1] || '').toUpperCase(), codice: p[5] || ''};
   invCerca.value = p[0];
