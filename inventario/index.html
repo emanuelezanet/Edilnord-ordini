@@ -1443,6 +1443,8 @@ button:active:not(:disabled),.tab:active,.btn:active{transform:scale(.95);}
 .inv-foto-riga .prep-btn{min-height:34px;padding:4px 10px;font-size:13px;}
 .inv-foto-img,.inv-ricon{flex-basis:100%;}
 .inv-foto-img img{max-width:100%;max-height:60vh;border-radius:8px;display:block;}
+#invDetta,#invProposte{display:none !important;}
+.inv-due,.inv-due.inv-uno{grid-template-columns:1fr;}
 @media (max-width:440px){#opNome{display:none;}.inv-topbar .brand-sub{font-size:11px;}}
 </style>
 </head>
@@ -1531,7 +1533,7 @@ const firebaseConfig = {
 const fbApp = initializeApp(firebaseConfig);
 const fbAuth = getAuth(fbApp);
 const fbDb = getFirestore(fbApp);
-const APP_VERSION = '1.1';
+const APP_VERSION = '1.2';
 const activeTab = 'inventario';
 
 // ---------------- piccoli aiuti (uguali all'app magazzino) ----------------
@@ -2218,7 +2220,7 @@ function renderInventario(){
   document.getElementById('invBanner').innerHTML = '<b>Inventario ' + escapeHtml(INV.sessione.replace('-prova', '')) + '</b>'
     + (INV.prova ? '<span class="inv-prova">PROVA GENERALE</span>' : '')
     + '<div class="ord-meta">' + (operatorName ? 'Conti come <b>' + escapeHtml(operatorName) + '</b>. ' : '')
-    + 'Cerca l\'articolo (o premi Detta), scrivi la quantità e premi Salva.</div>'
+    + 'Cerca l\'articolo (o leggi il codice a barre), scrivi la quantità e premi Salva.</div>'
     + (INV.prova && invUfficio() ? '<button type="button" class="prep-btn ghost" id="invChiudiProva" style="margin-top:8px">Chiudi la prova</button>' : '');
   const cp = document.getElementById('invChiudiProva');
   if(cp) armaConferma(cp, 'Tocca ancora: chiudi la prova', ()=> invStatoProva(false, cp));
