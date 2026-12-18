@@ -1437,6 +1437,12 @@ button:active:not(:disabled),.tab:active,.btn:active{transform:scale(.95);}
 .inv-scan-tit{font-weight:700;font-size:16px;}
 #invScanBox{width:100%;min-height:240px;background:#000;border-radius:10px;overflow:hidden;}
 #invScanBox video{width:100% !important;}
+.inv-fotobox{display:grid;grid-template-columns:96px 1fr;gap:10px;align-items:start;background:#EEF6FF;border:1px solid #9CC3EE;border-radius:10px;padding:10px;font-size:14px;line-height:1.4;}
+.inv-fotobox img{width:96px;height:96px;object-fit:cover;border-radius:8px;}
+.inv-foto-riga{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;}
+.inv-foto-riga .prep-btn{min-height:34px;padding:4px 10px;font-size:13px;}
+.inv-foto-img,.inv-ricon{flex-basis:100%;}
+.inv-foto-img img{max-width:100%;max-height:60vh;border-radius:8px;display:block;}
 @media (max-width:440px){#opNome{display:none;}.inv-topbar .brand-sub{font-size:11px;}}
 </style>
 </head>
@@ -1480,6 +1486,9 @@ button:active:not(:disabled),.tab:active,.btn:active{transform:scale(.95);}
       </div>
       <div class="inv-due"><button type="button" class="prep-btn ghost inv-detta" id="invScanBtn">📷 Codice a barre</button>
       <button type="button" class="prep-btn ghost inv-detta" id="invDetta">🎤 Detta (più articoli di fila)</button></div>
+      <button type="button" class="prep-btn ghost inv-detta" id="invFotoBtn">📸 Foto + quantità (articolo che non trovi)</button>
+      <input type="file" accept="image/*" capture="environment" id="invFotoIn" hidden>
+      <div class="inv-fotobox inv-hidden" id="invFotoBox"></div>
       <div class="inv-barre inv-hidden" id="invBarre"></div>
       <div class="ord-sugg" id="invSugg"></div>
       <div class="inv-scelto inv-hidden" id="invScelto"></div>
@@ -1522,7 +1531,7 @@ const firebaseConfig = {
 const fbApp = initializeApp(firebaseConfig);
 const fbAuth = getAuth(fbApp);
 const fbDb = getFirestore(fbApp);
-const APP_VERSION = '1.0';
+const APP_VERSION = '1.1';
 const activeTab = 'inventario';
 
 // ---------------- piccoli aiuti (uguali all'app magazzino) ----------------
@@ -1988,7 +1997,8 @@ function normInv(id, d){
     id, descrizione: txt(d.descrizione).trim() || '(senza nome)', chiave: txt(d.chiave), um: txt(d.um).toUpperCase(),
     libero: !!d.libero, qta: toNum(d.qta), settore: txt(d.settore), nome: txt(d.nome), uid: txt(d.uid),
     creatoAt: toIso(d.creatoAt), cancellata: !!d.cancellata,
-    ricontare: !!d.ricontare, ricontareNota: txt(d.ricontareNota), ricontareDa: txt(d.ricontareDa)
+    ricontare: !!d.ricontare, ricontareNota: txt(d.ricontareNota), ricontareDa: txt(d.ricontareDa),
+    foto: txt(d.foto), riconosciutoDa: txt(d.riconosciutoDa)
   };
 }
 function subscribeInventario(){
@@ -2115,6 +2125,7 @@ async function invGia(k){
 }
 function invScrivi(d){
   const extra = d.barre ? {barre: d.barre} : {};
+  if(d.foto) extra.foto = d.foto;
   return setDoc(doc(invCol()), Object.assign(extra, {
     sessione: INV.sessione, descrizione: d.desc, chiave: invChiave(d.desc), um: d.um, libero: !!d.libero, codice: d.codice || '',
     qta: d.qta, settore: '', nome: operatorName, email: (currentEmail || '').toLowerCase(), uid: viewerId || null,
@@ -2124,17 +2135,19 @@ function invScrivi(d){
 async function invSalva(){
   if(!INV.aperto){ showPrepToast('L\'inventario è chiuso.'); return; }
   if(ordServeNome()) return;
-  const desc = invScelto ? invScelto.desc : invCerca.value.trim().split(/\s+/).join(' ');
+  let desc = invScelto ? invScelto.desc : invCerca.value.trim().split(/\s+/).join(' ');
+  const soloFoto = !!invFoto && !desc;
+  if(soloFoto) desc = invDescFoto();
   if(!desc){ invCerca.focus(); showPrepToast('Scrivi o scegli l\'articolo.', true); return; }
   const q = invNum(invQta.value);
   if(q === null){ invQta.focus(); showPrepToast('Scrivi la quantità (solo numeri, es. 12 o 2,5).', true); return; }
   const um = (invScelto && invScelto.um) ? invScelto.um : invUm.value.trim().toUpperCase();
-  if(!invScelto && !um){ invUm.focus(); showPrepToast('Articolo scritto a mano: metti anche l\'unità (PZ, SC, MQ…).', true); return; }
+  if(!invScelto && !um && !soloFoto){ invUm.focus(); showPrepToast('Articolo scritto a mano: metti anche l\'unità (PZ, SC, MQ…).', true); return; }
   const k = invChiave(desc);
   invSalvaBtn.disabled = true;
   try{
     // già contato da qualcuno? (stessa sessione, stesso articolo)
-    if(invDoppioOk !== k){
+    if(invDoppioOk !== k && !soloFoto){
       const gia = await invGia(k);
       if(gia.length){
         const box = document.getElementById('invDoppio');
@@ -2151,13 +2164,23 @@ async function invSalva(){
         return;
       }
     }
-    const pronto = invScrivi({desc, um, libero: !invScelto, codice: invScelto ? (invScelto.codice || '') : '', qta: q, barre: invBarre});
+    let fotoId = '', fotoPronta = null;
+    if(invFoto){
+      const fref = doc(collection(fbDb, 'inventario_foto'));
+      fotoId = fref.id;
+      fotoPronta = setDoc(fref, {sessione: INV.sessione, dataUrl: invFoto.dataUrl, w: invFoto.w, h: invFoto.h,
+        nome: operatorName, email: (currentEmail || '').toLowerCase(), uid: viewerId || null, at: new Date().toISOString()});
+      INV_FOTO_CACHE[fotoId] = invFoto.dataUrl;
+    }
+    const pronto = invScrivi({desc, um: um || (soloFoto ? 'PZ' : ''), libero: !invScelto, codice: invScelto ? (invScelto.codice || '') : '', qta: q, barre: invBarre, foto: fotoId});
+    invFoto = null; invMostraFoto();
     if(invBarre) showPrepToast('Salvato ✓ e segnato il codice a barre per Metodo', true, 3000);
     invBarre = ''; invMostraBarre();
     invReset(true);
     invCerca.focus();
+    if(fotoPronta) await withTimeout(fotoPronta, 30000);
     await withTimeout(pronto);
-    showQuickFeedback('Salvato ✓');
+    showQuickFeedback(fotoId ? 'Salvato con la foto ✓' : 'Salvato ✓');
   }catch(e){ invErrore(e); }
   invSalvaBtn.disabled = false;
 }
@@ -2172,7 +2195,8 @@ function invCardHtml(r){
   return '<div class="ord-card' + (r.ricontare ? ' inv-ric' : '') + '">'
     + '<div class="ord-top"><span class="ord-testo">' + escapeHtml(r.descrizione) + '</span>'
     + '<span class="ord-qty">' + invFmt(r.qta) + ' ' + escapeHtml(r.um) + '</span></div>'
-    + '<div class="ord-meta">' + (r.creatoAt ? formatOrderTime(r.creatoAt) : '') + (r.libero ? ' · non a catalogo' : '') + '</div>'
+    + '<div class="ord-meta">' + (r.creatoAt ? formatOrderTime(r.creatoAt) : '') + (r.libero ? ' · non a catalogo' : '') + (r.riconosciutoDa ? ' · riconosciuto da ' + escapeHtml(r.riconosciutoDa) : '') + '</div>'
+    + invFotoHtml(r)
     + (r.ricontare ? '<div class="inv-ric-nota">🔁 Da ricontare' + (r.ricontareNota ? ': ' + escapeHtml(r.ricontareNota) : '') + (r.ricontareDa ? ' (' + escapeHtml(r.ricontareDa) + ')' : '') + '</div>' : '')
     + ((r.ricontare || invEdit === r.id)
       ? '<div class="inv-edit"><input class="field-input" inputmode="decimal" placeholder="Quantità giusta" data-inv-q="' + id + '">'
@@ -2226,6 +2250,7 @@ function renderInventario(){
   box.querySelectorAll('[data-inv-q]').forEach(i => i.addEventListener('keydown', (e)=>{
     if(e.key === 'Enter'){ e.preventDefault(); const s = box.querySelector('[data-inv-salvaq="' + CSS.escape(i.dataset.invQ) + '"]'); if(s) s.click(); }
   }));
+  invArmaFoto(box);
   renderInvTutto();
 }
 function renderInvTutto(){
@@ -2243,9 +2268,13 @@ function renderInvTutto(){
   out.innerHTML = '<div class="ord-meta">Caricato ' + formatOrderTime(invTutteAt) + ': per vedere le righe nuove premi Ricarica.</div>' + [...per.keys()].sort((a, b)=> a.localeCompare(b, 'it')).map(s =>
     '<div class="inv-tutto-sett">' + escapeHtml(s) + ' · ' + per.get(s).length + '</div>'
     + per.get(s).sort((a, b)=> a.descrizione.localeCompare(b.descrizione, 'it')).map(r =>
-      '<div class="inv-tutto-riga"><div>' + escapeHtml(r.descrizione) + '<div class="chi">' + escapeHtml(r.nome || '?') + (r.ricontare ? ' · da ricontare' : '') + '</div></div>'
+      '<div class="inv-tutto-riga"><div>' + escapeHtml(r.descrizione) + '<div class="chi">' + escapeHtml(r.nome || '?') + (r.ricontare ? ' · da ricontare' : '') + (r.riconosciutoDa ? ' · riconosciuto da ' + escapeHtml(r.riconosciutoDa) : '') + '</div>'
+      + invFotoHtml(r, true) + '</div>'
       + '<span class="q">' + invFmt(r.qta) + ' ' + escapeHtml(r.um) + '</span></div>').join('')
   ).join('');
+  const daRic = invTutte.filter(r => r.foto && r.libero).length;
+  if(daRic) out.insertAdjacentHTML('afterbegin', '<div class="inv-barre">📸 ' + daRic + (daRic === 1 ? ' riga fatta con la foto da riconoscere' : ' righe fatte con la foto da riconoscere') + (invUfficio() ? ': apri la foto e premi «Scegli articolo».' : ': le riconosce l\'ufficio.') + '</div>');
+  invArmaFoto(out);
 }
 document.getElementById('invCaricaTutto').addEventListener('click', async (e)=>{
   const b = e.currentTarget;
@@ -2541,6 +2570,120 @@ function invMostraScan(){
 }
 setInterval(invMostraScan, 3000); invMostraScan();
 document.getElementById('invScanChiudi').addEventListener('click', invScanChiudi);
+
+
+// ---- 18/12: foto + quantità ----
+// Per l'articolo che non si trova: si fa la foto, si scrive la quantità e si salva.
+// La foto va nella raccolta "inventario_foto" (JPEG ridotto, come le foto dei noleggi);
+// la riga in "inventario" ha il campo foto = id della foto. Se il nome non è scritto,
+// la riga si chiama «📸 DA RICONOSCERE …» e l'ufficio (Emanuele, Marco, Carlo) dalla
+// lista «Tutto l'inventario» sceglie l'articolo giusto del catalogo.
+let invFoto = null;             // {dataUrl, w, h} della foto appena fatta, non ancora salvata
+const INV_FOTO_CACHE = {};
+function invComprimiFoto(file){
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      const max = 1024;
+      const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+      const w = Math.max(1, Math.round(img.naturalWidth * k)), h = Math.max(1, Math.round(img.naturalHeight * k));
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      c.getContext('2d').drawImage(img, 0, 0, w, h);
+      let q = 0.6, d = c.toDataURL('image/jpeg', q);
+      while(d.length > 400000 && q > 0.3){ q -= 0.1; d = c.toDataURL('image/jpeg', q); }
+      if(d.length > 900000){ rej(new Error('troppo_grande')); return; }
+      res({dataUrl: d, w, h});
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('non_immagine')); };
+    img.src = url;
+  });
+}
+function invDescFoto(){
+  const d = new Date();
+  const p2 = (n)=> String(n).padStart(2, '0');
+  return '📸 DA RICONOSCERE · ' + (operatorName || '?') + ' ' + p2(d.getDate()) + '/' + p2(d.getMonth() + 1) + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes()) + ':' + p2(d.getSeconds());
+}
+function invMostraFoto(){
+  const b = document.getElementById('invFotoBox');
+  if(!invFoto){ b.classList.add('inv-hidden'); b.innerHTML = ''; return; }
+  b.innerHTML = '<img src="' + invFoto.dataUrl + '" alt="Foto">'
+    + '<div><b>Foto pronta.</b> Scrivi la quantità e premi Salva. Se sai il nome dell\'articolo cercalo sopra, se no lascia vuoto: lo riconosce l\'ufficio dalla foto.'
+    + '<div class="ord-actions"><button type="button" class="prep-btn ghost" id="invFotoRifai">Rifai</button><button type="button" class="prep-btn danger" id="invFotoNo">Togli la foto</button></div></div>';
+  b.classList.remove('inv-hidden');
+  b.querySelector('#invFotoNo').addEventListener('click', ()=>{ invFoto = null; invMostraFoto(); });
+  b.querySelector('#invFotoRifai').addEventListener('click', ()=> document.getElementById('invFotoIn').click());
+}
+document.getElementById('invFotoBtn').addEventListener('click', ()=> document.getElementById('invFotoIn').click());
+document.getElementById('invFotoIn').addEventListener('change', async (e)=>{
+  const f = e.target.files && e.target.files[0];
+  e.target.value = '';
+  if(!f) return;
+  try{
+    invFoto = await invComprimiFoto(f);
+    invMostraFoto();
+    invQta.focus();
+    document.getElementById('invFotoBox').scrollIntoView({behavior: 'smooth', block: 'center'});
+  }catch(err){ showPrepToast(err.message === 'non_immagine' ? 'Questo file non è una foto.' : 'Foto troppo pesante, riprova.', true); }
+});
+function invFotoHtml(r, tutto){
+  if(!r.foto) return '';
+  const id = escAttr(r.id);
+  return '<div class="inv-foto-riga"><button type="button" class="prep-btn ghost inv-foto-vedi" data-inv-foto="' + escAttr(r.foto) + '" data-inv-riga="' + id + '">📸 Vedi foto</button>'
+    + (tutto && r.libero && invUfficio() ? '<button type="button" class="prep-btn" data-inv-ricon="' + id + '">Scegli articolo</button>' : '')
+    + '<div class="inv-foto-img" data-inv-img="' + id + '"></div>'
+    + '<div class="inv-ricon" data-inv-riconbox="' + id + '"></div></div>';
+}
+async function invVediFoto(btn, cont){
+  const fid = btn.dataset.invFoto;
+  const box = cont.querySelector('[data-inv-img="' + CSS.escape(btn.dataset.invRiga) + '"]');
+  if(!box) return;
+  if(box.innerHTML){ box.innerHTML = ''; btn.textContent = '📸 Vedi foto'; return; }
+  btn.disabled = true;
+  try{
+    if(!INV_FOTO_CACHE[fid]){
+      const snap = await withTimeout(getDoc(doc(fbDb, 'inventario_foto', fid)), 15000);
+      INV_FOTO_CACHE[fid] = snap.exists() ? txt(snap.data().dataUrl) : '';
+    }
+    box.innerHTML = INV_FOTO_CACHE[fid] ? '<img src="' + INV_FOTO_CACHE[fid] + '" alt="Foto">' : '<div class="ord-meta">Foto non trovata.</div>';
+    btn.textContent = 'Nascondi foto';
+  }catch(e){ showPrepToast('Non riesco a caricare la foto: controlla la connessione.', true); }
+  btn.disabled = false;
+}
+function invRiconosci(id, cont){
+  const box = cont.querySelector('[data-inv-riconbox="' + CSS.escape(id) + '"]');
+  if(!box) return;
+  if(box.innerHTML){ box.innerHTML = ''; return; }
+  box.innerHTML = '<input class="field-input" placeholder="Cerca l\'articolo giusto" autocomplete="off"><div class="ord-sugg"></div>';
+  const inp = box.querySelector('input'), out = box.querySelector('.ord-sugg');
+  inp.addEventListener('input', ()=>{
+    const q = normalize(inp.value.trim());
+    if(q.length < 2){ out.innerHTML = ''; return; }
+    out.innerHTML = cercaProdotti(q).slice(0, 6).map(idx => {
+      const p = PRODUCTS[idx];
+      return '<div class="result-row" data-inv-rsc="' + idx + '" role="button" tabindex="0"><div class="result-info"><div class="result-desc">' + escapeHtml(p[0]) + '</div>'
+        + '<div class="result-meta">' + (p[5] ? 'Cod. ' + escapeHtml(p[5]) + ' &middot; ' : '') + (p[1] ? escapeHtml(p[1].toUpperCase()) : '-') + '</div></div><span class="ord-pick">Scegli</span></div>';
+    }).join('') || '<div class="ord-sugg-info">Nessun articolo con queste parole.</div>';
+    out.querySelectorAll('[data-inv-rsc]').forEach(rw => rw.addEventListener('click', async ()=>{
+      const p = PRODUCTS[Number(rw.dataset.invRsc)];
+      const patch = {descrizione: p[0], chiave: invChiave(p[0]), um: (p[1] || '').toUpperCase(), codice: p[5] || '', libero: false, riconosciutoDa: operatorName || '?'};
+      try{
+        await withTimeout(updateDoc(doc(invCol(), id), Object.assign({}, patch, {aggiornatoAt: serverTimestamp()})));
+        if(invTutte){ const r = invTutte.find(x => x.id === id); if(r) Object.assign(r, patch); }
+        showQuickFeedback('Articolo riconosciuto ✓');
+        renderInvTutto();
+      }catch(e){
+        showPrepToast(e && e.code === 'permission-denied' ? 'Firebase non lo permette ancora: manca la regola nuova.' : 'Non salvato: controlla la connessione.', true, 6000);
+      }
+    }));
+  });
+  inp.focus();
+}
+function invArmaFoto(cont){
+  cont.querySelectorAll('[data-inv-foto]').forEach(b => b.addEventListener('click', ()=> invVediFoto(b, cont)));
+  cont.querySelectorAll('[data-inv-ricon]').forEach(b => b.addEventListener('click', ()=> invRiconosci(b.dataset.invRicon, cont)));
+}
 
 
 // ---------------- avvio ----------------
