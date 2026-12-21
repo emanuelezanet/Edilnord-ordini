@@ -77,12 +77,53 @@
   /* 3. Avvisi (toast) che salgono dal basso con la molla */
   function eAvviso(el) {
     var id = el.id || '', c = typeof el.className === 'string' ? el.className : '';
-    return /toast|avviso|feedback/i.test(id + ' ' + c);
+    return /toast|avviso|feedback|undo|annulla/i.test(id + ' ' + c);
   }
   function mostraAvviso(el) {
     if (!visibile(el)) return;
     anima(el, [{ transform: 'translateY(24px) scale(.96)', opacity: 0 }, { transform: 'none', opacity: 1 }], 350, MOLLA);
   }
+
+
+  /* 3b. Annulla per 5 secondi (regola 3 delle Animazioni Ufficiali).
+     conAnnulla(testo, annulla, esegui):
+     - annulla(): rimette com'era (obbligatorio);
+     - esegui(): se c'è, è il salvataggio vero, fatto DOPO i 5 secondi (o subito se
+       l'app va in secondo piano o se parte un altro Annulla). Se non c'è, la cosa è già salvata
+       e annulla() la rimette a posto. */
+  var inSospeso = null, timerAnnulla = null;
+  function barra() {
+    var b = document.getElementById('annullaBar');
+    if (b) return b;
+    b = document.createElement('div');
+    b.id = 'annullaBar'; b.className = 'undo-bar hidden'; b.setAttribute('role', 'status');
+    b.innerHTML = '<span></span><button type="button">Annulla</button>';
+    document.body.appendChild(b);
+    return b;
+  }
+  function chiudi(esegui) {
+    clearTimeout(timerAnnulla);
+    var p = inSospeso; inSospeso = null;
+    var b = document.getElementById('annullaBar');
+    if (b) b.classList.add('hidden');
+    if (p && esegui && p.esegui) { try { p.esegui(); } catch (e) { console.error(e); } }
+  }
+  window.conAnnulla = function (testo, annulla, esegui) {
+    chiudi(true);                       // un Annulla alla volta: il precedente diventa definitivo
+    var b = barra();
+    b.querySelector('span').textContent = '✓ ' + testo;
+    inSospeso = { annulla: annulla, esegui: esegui };
+    b.querySelector('button').onclick = function () {
+      var p = inSospeso; inSospeso = null;
+      clearTimeout(timerAnnulla);
+      b.classList.add('hidden');
+      if (p && p.annulla) { try { p.annulla(); } catch (e) { console.error(e); } }
+    };
+    b.classList.remove('hidden');
+    timerAnnulla = setTimeout(function () { chiudi(true); }, 5000);
+  };
+  document.addEventListener('visibilitychange', function () { if (document.hidden) chiudi(true); });
+  window.addEventListener('pagehide', function () { chiudi(true); });
 
   /* 4. Numeri che cambiano: contano fino al valore nuovo e fanno un piccolo pugno */
   var SEL_NUMERI = '.badge, .chip-count, .riep-tiles b, .riep-tiles strong, .inv-num, [data-conta]';

@@ -1449,7 +1449,7 @@ button:active:not(:disabled),.tab:active,.btn:active{transform:scale(.95);}
 .inv-abbina .ord-actions{margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;}
 @media (max-width:440px){#opNome{display:none;}.inv-topbar .brand-sub{font-size:11px;}}
 </style>
-<script src="../animazioni.js?v=1" defer></script>
+<script src="../animazioni.js?v=2" defer></script>
 </head>
 <body>
 <header class="inv-topbar">
@@ -2245,7 +2245,9 @@ function renderInventario(){
   box.querySelectorAll('[data-inv-annulla]').forEach(b => b.addEventListener('click', ()=>{ invEdit = ''; renderInventario(); }));
   box.querySelectorAll('[data-inv-togli]').forEach(b => armaConferma(b, 'Tocca ancora: togli la riga', ()=>{
     b.disabled = true;
-    invAggiorna(b.dataset.invTogli, {cancellata: true}, 'Riga tolta');
+    const idT = b.dataset.invTogli;
+    invAggiorna(idT, {cancellata: true}, window.conAnnulla ? '' : 'Riga tolta');
+    if(window.conAnnulla) window.conAnnulla('Riga tolta', ()=> invAggiorna(idT, {cancellata: false}, 'Riga rimessa'));
   }));
   box.querySelectorAll('[data-inv-salvaq]').forEach(b => b.addEventListener('click', ()=>{
     const id = b.dataset.invSalvaq;
