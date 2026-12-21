@@ -1445,6 +1445,8 @@ button:active:not(:disabled),.tab:active,.btn:active{transform:scale(.95);}
 .inv-foto-img img{max-width:100%;max-height:60vh;border-radius:8px;display:block;}
 #invDetta,#invProposte{display:none !important;}
 .inv-due,.inv-due.inv-uno{grid-template-columns:1fr;}
+.inv-abbina{background:#EAF7EE;border:1px solid #8FCB9F;border-radius:10px;padding:10px 12px;font-size:15px;line-height:1.4;}
+.inv-abbina .ord-actions{margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;}
 @media (max-width:440px){#opNome{display:none;}.inv-topbar .brand-sub{font-size:11px;}}
 </style>
 </head>
@@ -1499,6 +1501,7 @@ button:active:not(:disabled),.tab:active,.btn:active{transform:scale(.95);}
         <div><label class="ord-lbl" for="invUm">Unità</label><input class="field-input" id="invUm" placeholder="PZ" maxlength="6" autocomplete="off"></div>
       </div>
       <div class="inv-doppio inv-hidden" id="invDoppio" role="alert"></div>
+      <div class="inv-abbina inv-hidden" id="invAbbinaBox" role="status"></div>
       <button class="submit-btn" id="invSalva">Salva</button>
     </div>
     <div id="invProposte" class="ord-list inv-hidden"></div>
@@ -1533,7 +1536,7 @@ const firebaseConfig = {
 const fbApp = initializeApp(firebaseConfig);
 const fbAuth = getAuth(fbApp);
 const fbDb = getFirestore(fbApp);
-const APP_VERSION = '1.2';
+const APP_VERSION = '1.3';
 const activeTab = 'inventario';
 
 // ---------------- piccoli aiuti (uguali all'app magazzino) ----------------
@@ -2106,7 +2109,7 @@ function invSuggerisci(){
 }
 function invNascondiDoppio(){ const b = document.getElementById('invDoppio'); b.classList.add('inv-hidden'); b.innerHTML = ''; }
 function invReset(tutto){
-  invScelto = null; invDoppioOk = '';
+  invScelto = null; invDoppioOk = ''; invDaScan = false;
   invCerca.value = ''; invUm.value = ''; invUm.readOnly = false;
   if(tutto) invQta.value = '';
   document.getElementById('invSugg').innerHTML = '';
@@ -2128,7 +2131,9 @@ async function invGia(k){
 function invScrivi(d){
   const extra = d.barre ? {barre: d.barre} : {};
   if(d.foto) extra.foto = d.foto;
-  return setDoc(doc(invCol()), Object.assign(extra, {
+  const ref = doc(invCol());
+  invUltimaRiga = {id: ref.id, desc: d.desc, um: d.um, codice: d.codice || '', libero: !!d.libero};
+  return setDoc(ref, Object.assign(extra, {
     sessione: INV.sessione, descrizione: d.desc, chiave: invChiave(d.desc), um: d.um, libero: !!d.libero, codice: d.codice || '',
     qta: d.qta, settore: '', nome: operatorName, email: (currentEmail || '').toLowerCase(), uid: viewerId || null,
     creatoAt: new Date().toISOString(), aggiornatoAt: serverTimestamp(), cancellata: false, ricontare: false
@@ -2176,8 +2181,10 @@ async function invSalva(){
     }
     const pronto = invScrivi({desc, um: um || (soloFoto ? 'PZ' : ''), libero: !invScelto, codice: invScelto ? (invScelto.codice || '') : '', qta: q, barre: invBarre, foto: fotoId});
     invFoto = null; invMostraFoto();
-    if(invBarre) showPrepToast('Salvato ✓ e segnato il codice a barre per Metodo', true, 3000);
+    const daScan = invDaScan, barreLetto = invBarre;
+    if(barreLetto){ showPrepToast('Salvato ✓ e segnato il codice a barre per Metodo', true, 3000); invImpara(barreLetto, invUltimaRiga); }
     invBarre = ''; invMostraBarre();
+    invProponiAbbina(!soloFoto && !daScan && !barreLetto ? invUltimaRiga : null);
     invReset(true);
     invCerca.focus();
     if(fotoPronta) await withTimeout(fotoPronta, 30000);
@@ -2531,7 +2538,20 @@ async function invLetto(code){
   code = String(code || '').trim();
   if(!code) return;
   if(navigator.vibrate) try{ navigator.vibrate(60); }catch(e){}
+  if(invAbbina){ const r = invAbbina; invAbbina = null; invProponiAbbina(null); return invAbbinaCodice(code, r); }
   const i = invCercaBarre(code);
+  const imp = i < 0 ? invImparato(code) : null;
+  if(imp){
+    invBarre = ''; invMostraBarre();
+    invScelto = {desc: imp.descrizione, um: (imp.um || '').toUpperCase(), codice: imp.codiceMetodo || ''};
+    invCerca.value = imp.descrizione;
+    document.getElementById('invSugg').innerHTML = '';
+    invDoppioOk = ''; invNascondiDoppio();
+    renderInvScelto(); invDaScan = true;
+    showQuickFeedback('Trovato ✓ (codice abbinato da ' + (imp.nome || 'un collega') + ')');
+    invQta.focus();
+    return;
+  }
   if(i < 0){
     invReset(false);
     invBarre = code; invMostraBarre();
@@ -2544,7 +2564,7 @@ async function invLetto(code){
   invCerca.value = p[0];
   document.getElementById('invSugg').innerHTML = '';
   invDoppioOk = ''; invNascondiDoppio();
-  renderInvScelto();
+  renderInvScelto(); invDaScan = true;
   showQuickFeedback('Trovato ✓');
   invQta.focus();
 }
@@ -2688,6 +2708,63 @@ function invArmaFoto(cont){
 }
 
 
+// ---- 21/12: codici a barre raccolti durante l'inventario ----
+// Dopo il Salva di un articolo cercato per nome l'app propone «📷 Leggi il suo codice a barre» (con «Salta»).
+// Il codice va sulla riga (campo barre: il programma lo mette nell'elenco da inserire in Metodo) e, se è un
+// codice di sole cifre che nessuno conosce, nella raccolta "inventario_barre" (id = codice): così i colleghi
+// che leggono la stessa scatola trovano subito l'articolo. Vale il primo abbinamento; se il codice era già
+// di un altro articolo l'app avvisa e il caso compare nella pagina Inventario del programma.
+let invDaScan = false;           // l'articolo scelto è arrivato dal lettore: non serve chiedere il codice
+let invUltimaRiga = null;        // {id, desc, um, codice, libero} dell'ultima riga scritta
+let invAbbina = null;            // riga a cui abbinare il prossimo codice letto
+const IMPARATI = new Map();      // codice -> {descrizione, um, codiceMetodo, nome}
+let invImparatiOn = false;
+function invAscoltaImparati(){
+  if(invImparatiOn) return;
+  invImparatiOn = true;
+  onSnapshot(collection(fbDb, 'inventario_barre'), (snap)=>{
+    IMPARATI.clear();
+    (snap.docs || []).forEach(d => IMPARATI.set(d.id, d.data() || {}));
+  }, ()=>{ invImparatiOn = false; });
+}
+function invImparato(code){
+  return IMPARATI.get(code) || (code.length === 13 && code[0] === '0' ? IMPARATI.get(code.slice(1)) : null)
+    || (code.length === 12 ? IMPARATI.get('0' + code) : null) || null;
+}
+function invImpara(code, r){
+  if(!r || !/^[0-9]{6,14}$/.test(code) || invImparato(code) || invCercaBarre(code) >= 0) return;
+  const d = {descrizione: r.desc, um: r.um || '', codiceMetodo: r.codice || '', libero: !!r.libero, nome: operatorName || '',
+    email: (currentEmail || '').toLowerCase(), uid: viewerId || null, sessione: INV.sessione, at: new Date().toISOString()};
+  IMPARATI.set(code, d);
+  setDoc(doc(fbDb, 'inventario_barre', code), d).catch(()=>{});   // se un collega l'ha abbinato prima, vale il suo
+}
+function invProponiAbbina(r){
+  const b = document.getElementById('invAbbinaBox');
+  if(!r){ b.classList.add('inv-hidden'); b.innerHTML = ''; return; }
+  b.innerHTML = '<div>Salvato <b>' + escapeHtml(r.desc) + '</b>. Ha un codice a barre sulla confezione?</div>'
+    + '<div class="ord-actions"><button type="button" class="prep-btn" id="invAbbinaSi">📷 Leggi il suo codice a barre</button>'
+    + '<button type="button" class="prep-btn ghost" id="invAbbinaNo">Salta</button></div>';
+  b.classList.remove('inv-hidden');
+  b.querySelector('#invAbbinaSi').addEventListener('click', ()=>{ invAbbina = r; invScan(); });
+  b.querySelector('#invAbbinaNo').addEventListener('click', ()=> invProponiAbbina(null));
+}
+async function invAbbinaCodice(code, r){
+  const i = invCercaBarre(code);
+  const imp = i < 0 ? invImparato(code) : null;
+  const di = i >= 0 ? PRODUCTS[i][0] : (imp ? imp.descrizione : '');
+  if(di && invChiave(di) === invChiave(r.desc)){ showQuickFeedback('Questo codice lo conosciamo già ✓'); return; }
+  try{
+    await withTimeout(updateDoc(doc(invCol(), r.id), {barre: code.replace(/\D/g, '').slice(0, 20) || code.slice(0, 20), aggiornatoAt: serverTimestamp()}));
+  }catch(e){ invErrore(e); return; }
+  if(di){
+    showPrepToast('Attenzione: questo codice era già di «' + di + '». L\'ho segnato per l\'ufficio, che deciderà.', true, 7000);
+    return;
+  }
+  invImpara(code, r);
+  showQuickFeedback('Codice a barre abbinato ✓');
+}
+
+
 // ---------------- avvio ----------------
 catalogoDaMemoria();
 (async function init(){
@@ -2700,7 +2777,7 @@ catalogoDaMemoria();
     if(snap.exists() && typeof snap.data().name === 'string' && snap.data().name) operatorName = snap.data().name;
   }catch(e){}
   mostraNome();
-  subscribeInventario();
+  subscribeInventario(); invAscoltaImparati();
   try{ if('Notification' in window && Notification.permission === 'default') document.addEventListener('click', ()=> Notification.requestPermission().catch(()=>{}), {once: true}); }catch(e){}
 })();
 </script>
