@@ -1524,7 +1524,7 @@ button:active:not(:disabled),.tab:active,.btn:active{transform:scale(.95);}
 // Fa SOLO l'inventario: chi ha un account "solo inventario" non vede buoni, ferie, noleggi.
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.13.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.13.2/firebase-auth.js";
-import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot, collection, getDocs, serverTimestamp, query, where } from "https://www.gstatic.com/firebasejs/10.13.2/firebase-firestore.js";
+import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, getDoc, setDoc, updateDoc, onSnapshot, collection, getDocs, serverTimestamp, query, where } from "https://www.gstatic.com/firebasejs/10.13.2/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyAbDjlaO8iX8PBmObY-SKHUgVBLKURHt9A",
@@ -1536,7 +1536,11 @@ const firebaseConfig = {
 };
 const fbApp = initializeApp(firebaseConfig);
 const fbAuth = getAuth(fbApp);
-const fbDb = getFirestore(fbApp);
+// 22/12: le righe salvate senza rete restano nella memoria del telefono (anche se l'app
+// si chiude o il tablet si spegne) e partono da sole appena torna la connessione.
+let fbDb;
+try{ fbDb = initializeFirestore(fbApp, {localCache: persistentLocalCache({tabManager: persistentMultipleTabManager()})}); }
+catch(e){ console.warn('memoria locale non disponibile', e); fbDb = getFirestore(fbApp); }
 const APP_VERSION = '1.3';
 const activeTab = 'inventario';
 
@@ -2019,14 +2023,16 @@ function subscribeInventario(){
     renderInventario();
   }, ()=>{ /* regola non ancora messa in Firebase: la scheda resta nascosta */ });
 }
+let invInAttesa = 0;   // righe salvate sul telefono che aspettano la rete
 function invAscoltaMie(){
   if(invMieUnsub){ invMieUnsub(); invMieUnsub = null; }
   invMie = [];
   invBadge();
   if(!INV.aperto || !INV.sessione || !viewerId) return;
-  invMieUnsub = onSnapshot(query(invCol(), where('sessione', '==', INV.sessione), where('uid', '==', viewerId)), (snap)=>{
+  invMieUnsub = onSnapshot(query(invCol(), where('sessione', '==', INV.sessione), where('uid', '==', viewerId)), {includeMetadataChanges: true}, (snap)=>{
     invErr = '';
-    invMie = snap.docs.map(x => normInv(x.id, x.data())).filter(r => !r.cancellata);
+    invMie = snap.docs.map(x => Object.assign(normInv(x.id, x.data()), {inAttesa: !!(x.metadata && x.metadata.hasPendingWrites)})).filter(r => !r.cancellata);
+    invInAttesa = snap.docs.filter(x => x.metadata && x.metadata.hasPendingWrites).length;
     const ric = invMie.filter(r => r.ricontare).map(r => r.id);
     if(invRicVisti && ric.some(id => !invRicVisti.has(id))){
       showPrepToast('Hai una riga da ricontare nell\'Inventario.', true, 6000);
@@ -2205,7 +2211,7 @@ function invCardHtml(r){
   return '<div class="ord-card' + (r.ricontare ? ' inv-ric' : '') + '">'
     + '<div class="ord-top"><span class="ord-testo">' + escapeHtml(r.descrizione) + '</span>'
     + '<span class="ord-qty">' + invFmt(r.qta) + ' ' + escapeHtml(r.um) + '</span></div>'
-    + '<div class="ord-meta">' + (r.creatoAt ? formatOrderTime(r.creatoAt) : '') + (r.libero ? ' · non a catalogo' : '') + (r.riconosciutoDa ? ' · riconosciuto da ' + escapeHtml(r.riconosciutoDa) : '') + '</div>'
+    + '<div class="ord-meta">' + (r.inAttesa ? '<b>⏳ sul telefono, parte appena c\'è rete</b> · ' : '') + (r.creatoAt ? formatOrderTime(r.creatoAt) : '') + (r.libero ? ' · non a catalogo' : '') + (r.riconosciutoDa ? ' · riconosciuto da ' + escapeHtml(r.riconosciutoDa) : '') + '</div>'
     + invFotoHtml(r)
     + (r.ricontare ? '<div class="inv-ric-nota">🔁 Da ricontare' + (r.ricontareNota ? ': ' + escapeHtml(r.ricontareNota) : '') + (r.ricontareDa ? ' (' + escapeHtml(r.ricontareDa) + ')' : '') + '</div>' : '')
     + ((r.ricontare || invEdit === r.id)
@@ -2238,7 +2244,7 @@ function renderInventario(){
   document.getElementById('invRicBox').classList.toggle('inv-hidden', !ric.length);
   document.getElementById('invRicCnt').textContent = ric.length ? '(' + ric.length + ')' : '';
   document.getElementById('invRic').innerHTML = ric.map(invCardHtml).join('');
-  document.getElementById('invMieCnt').textContent = altre.length ? '(' + altre.length + ')' : '';
+  document.getElementById('invMieCnt').textContent = altre.length ? '(' + altre.length + (invInAttesa ? ', ⏳ ' + invInAttesa + ' in attesa di rete' : ', ✓ tutte inviate') + ')' : '';
   document.getElementById('invMieLista').innerHTML = altre.length ? altre.map(invCardHtml).join('') : '<div class="ord-vuoto">Ancora niente: le righe che salvi compaiono qui.</div>';
   const box = document.getElementById('tab-inventario');
   box.querySelectorAll('[data-inv-correggi]').forEach(b => b.addEventListener('click', ()=>{ invEdit = b.dataset.invCorreggi; renderInventario(); const i = box.querySelector('[data-inv-q="' + CSS.escape(invEdit) + '"]'); if(i) i.focus(); }));
