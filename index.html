@@ -1591,7 +1591,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.13.2/firebase-auth.js";
 import {
   getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc,
-  onSnapshot, collection, getDocs, serverTimestamp, runTransaction, query, where, increment
+  onSnapshot, collection, getDocs, serverTimestamp, runTransaction, query, where, increment, waitForPendingWrites
 } from "https://www.gstatic.com/firebasejs/10.13.2/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -1809,6 +1809,29 @@ async function createOrder(order){
     return false;
   }
 }
+// v22.5: «Invia» premuto di nuovo dopo un errore. Il primo tentativo può essere arrivato
+// lo stesso (la conferma si è persa per strada): si riusa lo stesso numero di buono, così
+// non ne nasce un secondo. Se l'ufficio lo ha già toccato non si riscrive niente.
+// Torna 'ok', 'arrivato' (c'era già ed è in mano all'ufficio) oppure 'errore'.
+async function ricreaOrder(order){
+  try{
+    await withTimeout(waitForPendingWrites(fbDb));
+    return await withTimeout(runTransaction(fbDb, async (tx)=>{
+      const rif = doc(ordersCol(), order.id);
+      const gia = await tx.get(rif);
+      const eliminato = await tx.get(doc(fbDb, 'orders_eliminati', order.id));
+      if(eliminato.exists()) return 'arrivato';
+      if(gia.exists()){
+        const g = gia.data();
+        if(g.status !== 'in_attesa' || g.modificatoAt || g.eliminatoAt) return 'arrivato';
+      }
+      tx.set(rif, order);
+      return 'ok';
+    }));
+  }catch(e){
+    return 'errore';
+  }
+}
 async function updateOrderStatus(id, status, extra){
   try{
     await withTimeout(updateDoc(doc(ordersCol(), id), Object.assign({status}, extra || {})));
@@ -1906,7 +1929,7 @@ async function loadFavorites(){
 }
 // Numero di versione dell'app (si vede in alto a destra, nella barra col nome):
 // serve a controllare che un telefono non stia ancora usando una copia vecchia.
-const APP_VERSION = '22.2';
+const APP_VERSION = '22.5';
 
 // Avviso in alto quando preferiti/soprannomi NON sono condivisi con i colleghi
 // (di solito perché le regole di Firebase non sono ancora state aggiornate),
@@ -2077,6 +2100,7 @@ function subscribeNicknames(onChange){
 
 // ---------------- State ----------------
 let cart = [];
+let invioSospeso = null; // v22.5: {id, createdAt} del buono inviato senza conferma, per riprovare senza doppioni
 let editing = null; // v21.3: {id, base} quando si sta modificando un buono già inviato
 let cartIdCounter = 1;
 let activeTab = 'nuovo';
@@ -2715,6 +2739,7 @@ const DRAFT_MAX_AGE_MS = 7 * 24 * 3600 * 1000;
 function draftKey(){ return viewerId ? 'edilnord_bozza_' + viewerId : null; }
 let draftReady = false; // si salva solo dopo aver provato a riprendere la bozza
 function saveDraft(){
+  if(editing || !cart.length) invioSospeso = null; // buono finito o svuotato: il prossimo è un buono nuovo
   const k = draftKey();
   if(!k || !draftReady) return;
   const customer = document.getElementById('customerInput').value;
@@ -2723,7 +2748,7 @@ function saveDraft(){
   const colli = document.getElementById('colliInput').value;
   try{
     if(!editing && !cart.length && !customer.trim() && !note.trim() && !customerType && !colli) localStorage.removeItem(k);
-    else localStorage.setItem(k, JSON.stringify({cart, customer, note, customerType, colli, edit: editing, at: Date.now()}));
+    else localStorage.setItem(k, JSON.stringify({cart, customer, note, customerType, colli, edit: editing, invio: invioSospeso, at: Date.now()}));
   }catch(e){}
 }
 function restoreDraft(){
@@ -2742,6 +2767,7 @@ function restoreDraft(){
   // v21.3: se si stava modificando un buono già inviato, si torna in modifica
   // (altrimenti al nuovo invio diventerebbe un secondo buono doppione)
   editing = (d.edit && d.edit.id && d.edit.base) ? d.edit : null;
+  invioSospeso = (!editing && d.invio && d.invio.id) ? d.invio : null;
   cartIdCounter = cart.length + 1;
   document.getElementById('customerInput').value = d.customer || '';
   document.getElementById('noteInput').value = d.note || '';
@@ -3432,8 +3458,11 @@ submitOrderBtn.addEventListener('click', async ()=>{
   if(editing){ salvaModifica(); return; }
   submitOrderBtn.disabled = true;
   submitOrderBtn.textContent = 'Invio in corso...';
+  const riprova = !!invioSospeso;
+  if(!riprova) invioSospeso = {id: 'BC-' + makeOrderCode(), createdAt: new Date().toISOString()};
+  saveDraft(); // se l'app si chiude durante l'invio, il numero del buono resta con la bozza
   const order = {
-    id: 'BC-' + makeOrderCode(),
+    id: invioSospeso.id,
     operator: operatorName,
     customer: document.getElementById('customerInput').value.trim(),
     customerType: getCustomerType(),
@@ -3441,14 +3470,15 @@ submitOrderBtn.addEventListener('click', async ()=>{
     note: document.getElementById('noteInput').value.trim(),
     items: cart.map(rigaPerBuono),
     total: cart.reduce((s,c)=> s + c.qty*(c.price||0), 0),
-    createdAt: new Date().toISOString(),
+    createdAt: invioSospeso.createdAt,
     status: 'in_attesa'
   };
   myOrderIds.add(order.id);
-  const ok = await createOrder(order);
+  const esito = riprova ? await ricreaOrder(order) : (await createOrder(order) ? 'ok' : 'errore');
+  const ok = esito !== 'errore';
   if(ok){
     registraCliente(order.customer, order.customerType); // v21.4: lista imprese per i suggerimenti
-    ordersCache = [...ordersCache, order];
+    if(!ordersCache.some(o => o.id === order.id)) ordersCache = [...ordersCache, order];
     lastKnownCount = ordersCache.length;
     updateBadge(ordersCache);
     if(activeTab === 'ordini') renderOrders();
@@ -3459,7 +3489,8 @@ submitOrderBtn.addEventListener('click', async ()=>{
   toast.classList.remove('hidden');
   toast.classList.remove('warn');
   const numInviato = numeroCassa(order.customer);
-  toast.textContent = !ok ? 'Errore di connessione: riprova.'
+  toast.textContent = !ok ? 'Nessuna conferma dalla rete. Il buono è rimasto qui: premi ancora Invia, non si crea un doppione.'
+    : esito === 'arrivato' ? 'Il buono era già arrivato e l\'ufficio lo ha già in mano: controllalo nella lista dei buoni.'
     : numInviato ? "Inviato ✓ — Di' al cliente il numero " + numInviato + ' per la cassa.'
     : "Buono di carico inviato all'ufficio ✓";
 
@@ -3479,7 +3510,7 @@ submitOrderBtn.addEventListener('click', async ()=>{
   submitOrderBtn.textContent = editing ? 'Salva modifiche' : 'Invia';
   submitOrderBtn.disabled = cart.length === 0;
   clearTimeout(toast._t);
-  toast._t = setTimeout(()=> toast.classList.add('hidden'), (ok && numInviato) ? 10000 : 3500); // il numero deve restare il tempo di dirlo al cliente
+  toast._t = setTimeout(()=> toast.classList.add('hidden'), (ok && numInviato) ? 10000 : (ok && esito === 'ok') ? 3500 : 7000); // il numero deve restare il tempo di dirlo al cliente
 });
 
 // ---------------- Orders tab ----------------
